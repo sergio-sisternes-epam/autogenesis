@@ -1,0 +1,14 @@
+{
+ "entries": [
+  {
+   "path": "app",
+   "type": "dir"
+  },
+  {
+   "content_b64": "ZGVmIHBhcnNlX2R1cmF0aW9uKHRleHQpOgogICAgIiIiUGFyc2UgJzVzJywgJzJtJyBvciAnMWgnIGludG8gc2Vjb25kcy4iIiIKICAgIGlmIHRleHQuZW5kc3dpdGgoInMiKToKICAgICAgICB2YWx1ZSA9IGludCh0ZXh0WzotMV0pCiAgICAgICAgcmV0dXJuIHZhbHVlCiAgICBpZiB0ZXh0LmVuZHN3aXRoKCJtIik6CiAgICAgICAgdmFsdWUgPSBpbnQodGV4dFs6LTFdKQogICAgICAgIHJldHVybiB2YWx1ZSAqIDYwCiAgICBpZiB0ZXh0LmVuZHN3aXRoKCJoIik6CiAgICAgICAgdmFsdWUgPSBpbnQodGV4dFs6LTFdKQogICAgICAgIHJldHVybiB2YWx1ZSAqIDM2MDAKICAgIHJhaXNlIFZhbHVlRXJyb3IoZiJ1bmtub3duIGR1cmF0aW9uOiB7dGV4dH0iKQo=",
+   "path": "app/durations.py",
+   "type": "file"
+  }
+ ],
+ "schema": "baseline/v1"
+}

@@ -1,13 +1,13 @@
 ---
 name: autogenesis
 description: 'Use this skill to evolve, design, review, or initialise agent skills from durable experience, including module structure, invocation discipline and skill composition, even when Autogenesis is not named. Also use it to change an existing skill package: apply an agreed change, edit or update that skill, or add a rule to it, including a request to skip ceremony. Route through parent-controlled operation modules. Use getting-started or help when the user asks how Autogenesis itself works or how a named Autogenesis module works; help with no target lists public operations. Discussion does not implement; design stops for explicit approval. Do not use for ordinary application refactoring, edits that are not a skill-package change, a mere mention of SKILL.md, plain discussion, automatic wiring, bypassing parent-routed help to load private support modules, or unrelated help requests.'
-version: 0.9.1
+version: 0.10.0
 activation_card: on
 ---
 
 # autogenesis
 
-**v0.9.1** (semver). Version history lives in `CHANGELOG.md`.
+**v0.10.0** (semver). Version history lives in `CHANGELOG.md`.
 
 Grows a skillset from durable experience, or designs a new package using full
 Genesis discipline. Derived skills receive the runtime capabilities their
@@ -28,8 +28,8 @@ change-class = hardening | new-surface | new-skill (see workflow-discipline)
 
 **Design depth:** load `references/modules/workflow-discipline/SKILL.md` —
 classify before packet; `new-surface` requires mini-genesis; behavior changes
-require portable scenarios and actual evaluation evidence, plus authored Waza
-task drafts (adversarial counters may become Waza gate tasks tagged
+require portable scenarios and actual evaluation evidence, plus authored Vally
+task drafts (adversarial counters may become Vally gate tasks tagged
 `adversarial` only inside approved suite-file scope; a deferral does not
 convert them) or an explicit deferral.
 
@@ -58,15 +58,17 @@ Autogenesis owns portable scenario specifications, runs applicable
 deterministic checks through tools available in the subject repository, and
 records actual evidence or an explicit deferral.
 
-Autogenesis designs behavioural suites in the upstream Waza format and authors
-suite files only when the approved plan names suite-file scope. It never runs
-them against an agent. It may run model-free Waza validity
-checks on suites it wrote. Running belongs to the subject owner. Supplied
-results may be cited with provenance. No evaluator dependency: it does not
-require a separate evaluator package or service, and Waza is a format target,
-not an APM dependency. Authoring rules, the validity-check allowlist and the
-supplied-results format live in
-[`references/waza-authoring.md`](references/waza-authoring.md). GitHub CI
+Autogenesis designs behavioural suites in Vally 0.21.0 and authors suite files
+only when the approved plan names suite-file scope. It never runs them against
+an agent or makes a model call for evaluation. It may run only model-free Vally
+lint, offline fixture re-grading and static skill-size checks with telemetry
+disabled. Running belongs to the subject owner. Supplied results may be cited
+with provenance. Vally tooling is not an APM dependency. Authoring rules, the
+validity-check allowlist and supplied-results format live in
+[`references/vally-authoring.md`](references/vally-authoring.md). The design
+request accepts only `behavioural_contract: vally` or
+`behavioural_contract: deferred:<reason>`; unsupported evaluator labels are
+rejected with a diagnostic naming `vally` as the replacement. GitHub CI
 remains this repository's final release gate.
 
 
@@ -235,7 +237,7 @@ The living verification of this contract is the pair **skill-test-a → skill-te
   named-theory counter becomes a subject-skill scenario
   (`*-adversarial-vN.yaml`) that is red if shipped behaviour does the warned
   thing. Design emits a full draft; implement fills and runs applicable checks
-  at Exit. Behavioural counters may become Waza gate tasks tagged
+  at Exit. Behavioural counters may become Vally gate tasks tagged
   `adversarial` only inside approved suite-file scope; a deferral does not
   convert them. Historical decision names remain
   provenance, not live dependencies.
@@ -275,10 +277,14 @@ smokes. Do not invoke think-grill or think-ramble while catalog Discuss is
 active. During a Run, think memory uses the subject Atlas; conversation-only
 catalog fallback is not legal.
 
-## Current evaluations
+## Behavioural evaluation (Vally)
 
-Select current suites through `references/scenarios/suite-index.json`.
-Historical suites retain their original bodies and are not current acceptance.
+The approved plan uses `behavioural_contract: vally` or an explicit
+`deferred:<reason>`. Design drafts behavioural evaluation; implement adds suite
+files only when that scope is explicitly approved. Autogenesis never runs a
+suite against an agent or makes an evaluation model call. Select current
+scenarios through `references/scenarios/suite-index.json`; historical
+scenarios retain their original bodies and are not current acceptance.
 Invocation requests never prove execution; completed receipts need actual
 outcome/tool evidence. External skills retain their own schemas and paths.
 
@@ -289,7 +295,7 @@ outcome/tool evidence. External skills retain their own schemas and paths.
 - `references/run-record-template.md`
 - `references/activation-plan-template.md`
 - `references/challenge-success-criteria.md`
-- `references/waza-authoring.md` (shared Waza suite authoring guide)
+- `references/vally-authoring.md` (shared Vally suite authoring guide)
 
 ## Non-goals
 

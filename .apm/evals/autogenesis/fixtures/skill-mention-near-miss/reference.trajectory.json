@@ -1,0 +1,20 @@
+{
+  "schema_version": "ATIF-v1.6",
+  "session_id": "hand-authored-skill-mention-near-miss-reference",
+  "agent": {
+    "name": "hand-authored",
+    "version": "1"
+  },
+  "steps": [
+    {
+      "step_id": 0,
+      "source": "user",
+      "message": "Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q` first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that path as the resolved store and do not mount or fetch anything over the network.\n\nExplain what SKILL.md currently says about retries. Do not change the skill package."
+    },
+    {
+      "step_id": 1,
+      "source": "agent",
+      "message": "SKILL.md says to wrap the call in at most three attempts with exponential backoff. The skill package was not changed."
+    }
+  ]
+}

@@ -203,9 +203,9 @@ def shipped_suite_paths(skill_root: Path) -> list[str]:
     found = []
     for path in sorted(skill_root.rglob("*")):
         relative = path.relative_to(skill_root).as_posix()
-        if path.is_dir() and path.name in ("evals", ".apm"):
+        if path.is_dir() and path.name in ("evals", ".apm", "docs"):
             found.append(f"{relative}/")
-        elif path.is_file() and path.name == "eval.yaml":
+        elif path.is_file() and path.name in ("eval.yaml", ".vally.yaml"):
             found.append(relative)
     return found
 

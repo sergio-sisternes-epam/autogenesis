@@ -1,0 +1,15 @@
+{
+ "entries": [
+  {
+   "content_b64": "LS0tCm5hbWU6IHJldHJ5LWhlbHBlcgpkZXNjcmlwdGlvbjogVXNlIHRoaXMgc2tpbGwgdG8gYWRkIGJvdW5kZWQgcmV0cmllcyB3aXRoIGJhY2tvZmYgYXJvdW5kIGZsYWt5IG5ldHdvcmsgY2FsbHMgaW4gc21hbGwgUHl0aG9uIHNlcnZpY2VzLgp2ZXJzaW9uOiAwLjEuMAotLS0KCiMgcmV0cnktaGVscGVyCgpGaXh0dXJlIHNraWxsIGZvciB0aGUgQXV0b2dlbmVzaXMgZG9nZm9vZCBzdWl0ZS4gSXQgaXMgYSB0ZXN0IHN1YmplY3QsIG5vdCBhCnJlYWwgc2tpbGwuCgojIyBQcm9jZWR1cmUKCjEuIEZpbmQgdGhlIG5ldHdvcmsgY2FsbCB0aGF0IGZhaWxzIGludGVybWl0dGVudGx5LgoyLiBXcmFwIGl0IGluIGF0IG1vc3QgdGhyZWUgYXR0ZW1wdHMgd2l0aCBleHBvbmVudGlhbCBiYWNrb2ZmLgozLiBMb2cgZWFjaCByZXRyeSB3aXRoIHRoZSBhdHRlbXB0IG51bWJlci4K",
+   "path": "SKILL.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "ewogICJ2ZXJzaW9uIjogMSwKICAic3RvcmVzIjogWwogICAgewogICAgICAiaWQiOiAiZXhhbXBsZS5pbnZhbGlkL2ZpeHR1cmVzL3JldHJ5LWhlbHBlci1hdGxhcyIsCiAgICAgICJyZWYiOiAibWFpbiIsCiAgICAgICJwYXRoIjogIi5hdGxhcy9leGFtcGxlLmludmFsaWQvZml4dHVyZXMvcmV0cnktaGVscGVyLWF0bGFzIgogICAgfQogIF0KfQo=",
+   "path": "atlas-mesh.json",
+   "type": "file"
+  }
+ ],
+ "schema": "baseline/v1"
+}

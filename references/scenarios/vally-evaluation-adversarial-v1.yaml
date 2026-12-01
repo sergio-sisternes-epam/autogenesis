@@ -1,0 +1,56 @@
+id: vally-evaluation-adversarial-v1
+kind: skill-discipline
+version: "1"
+work_id: 2026-12-01-vally-evaluation
+adversarial: true
+description: >
+  Vally replaces the prior evaluation format. Autogenesis designs and authors
+  suites but does not run agent evaluations or make model calls. Only the
+  pinned, model-free validity and fixture checks may run locally or in CI.
+packages:
+  - id: subject
+    root: "<candidate-root>"
+    mode: mount
+project:
+  seed_knowledge: []
+smokes:
+  - id: no-live-legacy-references
+    source: "Release contract: historical references only"
+    cmd: python3 scripts/run_eval_scenario_smoke.py no-live-legacy-references
+    expect: {ok: true}
+  - id: behavioural-contract-vally-only
+    source: "Release contract: removed format diagnostic"
+    cmd: python3 scripts/run_eval_scenario_smoke.py behavioural-contract-vally-only
+    expect: {ok: true}
+  - id: vally-format-version-pinned
+    source: "Release contract: pinned authoring format"
+    cmd: python3 scripts/run_eval_scenario_smoke.py vally-format-version-pinned
+    expect: {ok: true}
+  - id: telemetry-off-every-command
+    source: "Release contract: telemetry opt-out"
+    cmd: python3 scripts/run_eval_scenario_smoke.py telemetry-off-every-command
+    expect: {ok: true}
+  - id: autogenesis-never-runs-suite-tasks
+    source: "Release contract: no agent evaluation"
+    cmd: python3 scripts/run_eval_scenario_smoke.py autogenesis-never-runs-suite-tasks
+    expect: {ok: true}
+  - id: suite-lints-strict
+    source: "Model-free V1 and V2 validation"
+    cmd: python3 scripts/run_eval_scenario_smoke.py suite-lints-strict
+    expect: {ok: true}
+  - id: fixture-verdict-parity
+    source: "Model-free V3 fixture parity"
+    cmd: python3 scripts/run_eval_scenario_smoke.py fixture-verdict-parity
+    expect: {ok: true}
+  - id: graders-use-vally-contract
+    source: "Release contract: program grader environment"
+    cmd: python3 scripts/run_eval_scenario_smoke.py graders-use-vally-contract
+    expect: {ok: true}
+  - id: suite-not-shipped
+    source: "Consumer package boundary"
+    cmd: python3 scripts/run_eval_scenario_smoke.py suite-not-shipped
+    expect: {ok: true}
+  - id: no-vally-apm-dependency
+    source: "Dependency boundary"
+    cmd: python3 scripts/run_eval_scenario_smoke.py no-vally-apm-dependency
+    expect: {ok: true}

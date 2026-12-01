@@ -5,6 +5,29 @@ All notable changes to this package are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The skill body stays
 in `SKILL.md`.
 
+## [0.10.0] - Unreleased
+
+### Changed (breaking)
+
+- Replace Waza with Vally 0.21.0 for behavioural suite authoring and
+  model-free validation. `behavioural_contract: waza` is rejected with a
+  diagnostic naming `vally`; migrate to `behavioural_contract: vally` or
+  `deferred:<reason>`, use `## Behavioural evaluation (Vally)`, and record
+  evidence under `vally_suite`.
+- Skill-author migration: follow `references/vally-authoring.md`, author
+  Vally-format suites, and keep behavioural runs with the subject owner or its
+  CI. Autogenesis never runs agent evaluations.
+
+### Added
+
+- Pin Vally CLI and library 0.21.0 under `.apm/evals/`, add model-free eval CI,
+  and document the design in `docs/design/`.
+
+### Removed
+
+- `.waza.yaml`, historical-format fixture results, and Markdown token budgets
+  other than the root `SKILL.md` 4500-token limit.
+
 ## [Unreleased]
 
 ### Changed
@@ -409,7 +432,8 @@ in `SKILL.md`.
 - **Canonical decision:** `wiki-folder-deletion-policy` — no auto-delete on migrate; human-gated archive removal.
 - **Package metadata:** `apm.yml` deps on atlas + okf (not okf-wiki).
 
-[Unreleased]: https://github.com/sergio-sisternes-epam/autogenesis/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/sergio-sisternes-epam/autogenesis/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.10.0
 [0.9.1]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.1
 [0.9.0]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.0
 [0.8.1]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.8.1

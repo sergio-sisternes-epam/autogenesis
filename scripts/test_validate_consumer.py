@@ -435,6 +435,8 @@ version: {contract.version}
                 Path(".apm/evals/autogenesis/README.md"),
                 [".apm/", ".apm/evals/"],
             ),
+            ".vally.yaml": (Path(".vally.yaml"), [".vally.yaml"]),
+            "docs": (Path("docs/design/evaluation.md"), ["docs/"]),
             "eval.yaml": (
                 Path("references/modules/design/nested/eval.yaml"),
                 ["references/modules/design/nested/eval.yaml"],

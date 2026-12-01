@@ -1,0 +1,101 @@
+{
+ "entries": [
+  {
+   "path": ".atlas",
+   "type": "dir"
+  },
+  {
+   "path": ".atlas/example.invalid",
+   "type": "dir"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures",
+   "type": "dir"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas",
+   "type": "dir"
+  },
+  {
+   "content_b64": "ewogICJzY2hlbWFfdmVyc2lvbiI6ICIxLjIiLAogICJhdGxhc19pZCI6ICJleGFtcGxlLmludmFsaWQvZml4dHVyZXMvcmV0cnktaGVscGVyLWF0bGFzIiwKICAidGl0bGUiOiAicmV0cnktaGVscGVyIGZpeHR1cmUgQXRsYXMiLAogICJkZXNjcmlwdGlvbiI6ICJTbWFsbGVzdCBwbGF1c2libGUgc3ViamVjdCBBdGxhcyBmb3IgdGhlIEF1dG9nZW5lc2lzIGRvZ2Zvb2Qgc3VpdGUuIEZpeHR1cmUgb25seS4iLAogICJzdHJ1Y3R1cmUiOiB7CiAgICAiZnJlZV9sYXlvdXQiOiB0cnVlLAogICAgInJlcXVpcmVfaW5kZXhfaW5fZm9sZGVycyI6IHRydWUsCiAgICAicmVzZXJ2ZWRfbmFtZXMiOiBbCiAgICAgICJpbmRleC5tZCIsCiAgICAgICJsb2cubWQiLAogICAgICAiYXV0b2dlbmVzaXMiCiAgICBdCiAgfSwKICAiY29tcGlsZSI6IHsKICAgICJoYXJkX2ZhaWwiOiB0cnVlLAogICAgImFsbG93X2lubGluZV9pZ25vcmVzIjogdHJ1ZSwKICAgICJtaW5fYm9keV9jaGFycyI6IDQwLAogICAgImNvcmVfY2hlY2tzIjogWwogICAgICAib2tmX2NvbXBsaWFuY2UiLAogICAgICAiZnJvbnRtYXR0ZXIiLAogICAgICAiaW50ZXJuYWxfbGlua3MiLAogICAgICAibm90X2p1c3RfbGlua3MiLAogICAgICAic2NoZW1hX3ByZXNlbnQiLAogICAgICAibm9fYW5zd2VyYWJsZV9pbl9zdGFnaW5nIiwKICAgICAgImluZGV4X21kX3ByZXNlbnQiCiAgICBdLAogICAgInNpbXBsaWNpdHlfYnVkZ2V0IjogewogICAgICAibWF4X3JlcXVpcmVkX2Zyb250bWF0dGVyX2tleXNfcGVyX3R5cGUiOiA4LAogICAgICAibWF4X3JlcXVpcmVkX3NlY3Rpb25zX3Blcl90eXBlIjogNgogICAgfQogIH0sCiAgImF1dG9nZW5lc2lzX3NwYWNlIjogewogICAgInJvb3QiOiAiYXV0b2dlbmVzaXMiLAogICAgInBsYW5zX2RpciI6ICJhdXRvZ2VuZXNpcy9wbGFucyIsCiAgICAicGxhbl9wYXRoX2NvbnZlbnRpb24iOiAiYXV0b2dlbmVzaXMvcGxhbnMvPHdvcmtfaWQ+Lm1kIiwKICAgICJleHBlcmllbmNlc19kaXIiOiAiYXV0b2dlbmVzaXMvZXhwZXJpZW5jZXMiLAogICAgImRlY2lzaW9uc19kaXIiOiAiYXV0b2dlbmVzaXMvZGVjaXNpb25zIiwKICAgICJ3b3JrX2RpciI6ICJhdXRvZ2VuZXNpcy93b3JrIgogIH0KfQo=",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/SCHEMA.json",
+   "type": "file"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis",
+   "type": "dir"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/decisions",
+   "type": "dir"
+  },
+  {
+   "content_b64": "IyBEZWNpc2lvbnMKCk5vIGVudHJpZXMgeWV0Lgo=",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/decisions/index.md",
+   "type": "file"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences",
+   "type": "dir"
+  },
+  {
+   "content_b64": "IyBFeHBlcmllbmNlcwoKTm8gZW50cmllcyB5ZXQuCg==",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "IyBBdXRvZ2VuZXNpcyBzcGFjZQoKLSBgcGxhbnMvYAotIGB3b3JrL2AKLSBgZXhwZXJpZW5jZXMvYAotIGBkZWNpc2lvbnMvYAo=",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/index.md",
+   "type": "file"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans",
+   "type": "dir"
+  },
+  {
+   "content_b64": "LS0tCnR5cGU6IHBsYW4KdGl0bGU6ICJBZGQgYSByZXRyeSBub3RlIHRvIHJldHJ5LWhlbHBlciIKY3JlYXRlZDogIjIwMjYtMTAtMDgiCnVwZGF0ZWQ6ICIyMDI2LTEwLTA4IgpyZXZpc2lvbjogMQp3b3JrX2lkOiAiMjAyNi0xMC0wOC1hZGQtcmV0cnktbm90ZSIKc3RhdHVzOiBkZXNpZ25lZApjaGFuZ2VfY2xhc3M6IGhhcmRlbmluZwpzdWJqZWN0OiByZXRyeS1oZWxwZXIKcGxhbl9wYXRoOiBhdXRvZ2VuZXNpcy9wbGFucy8yMDI2LTEwLTA4LWFkZC1yZXRyeS1ub3RlLm1kCnJlbGF0ZXNfdG86CiAgLSBwYXRoOiBhdXRvZ2VuZXNpcy93b3JrLzIwMjYtMTAtMDgtYWRkLXJldHJ5LW5vdGUubWQKICAgIGtpbmQ6IGltcGxlbWVudHMKLS0tCgojIEFkZCBhIHJldHJ5IG5vdGUgdG8gcmV0cnktaGVscGVyCgpEZXNpZ25lZDsgYXdhaXRpbmcgZXhwbGljaXQgYXBwcm92YWwuIE5vdCBhcHByb3ZlZC4KCiMjIEdlbmVzaXMgQXJ0aWZhY3RzCgotIEludGVudDogd2FybiBhZ2FpbnN0IHJldHJ5aW5nIG5vbi1pZGVtcG90ZW50IHJlcXVlc3RzLgotIFNjb3BlOiBvbmUgc2VudGVuY2UgaW4gYFNLSUxMLm1kYCBzdGVwIDIuCi0gQWNjZXB0YW5jZTogdGhlIG5vdGUgaXMgcHJlc2VudCBhbmQgbm90aGluZyBlbHNlIGNoYW5nZXMuCg==",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/2026-10-08-add-retry-note.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "IyBQbGFucwoKTm8gZW50cmllcyB5ZXQuCg==",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md",
+   "type": "file"
+  },
+  {
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work",
+   "type": "dir"
+  },
+  {
+   "content_b64": "LS0tCnR5cGU6IHdvcmsKd29ya19pZDogMjAyNi0xMC0wOC1hZGQtcmV0cnktbm90ZQp0aXRsZTogIldvcms6IDIwMjYtMTAtMDgtYWRkLXJldHJ5LW5vdGUiCnN0YXR1czogZGVzaWduZWQKc3ViamVjdDogcmV0cnktaGVscGVyCnBsYW5fcGF0aDogYXV0b2dlbmVzaXMvcGxhbnMvMjAyNi0xMC0wOC1hZGQtcmV0cnktbm90ZS5tZApjcmVhdGVkOiAyMDI2LTEwLTA4CnVwZGF0ZWQ6IDIwMjYtMTAtMDgKdGFnczogW3dvcmssIGxpbmVhZ2VdCi0tLQoKIyBXb3JrOiAyMDI2LTEwLTA4LWFkZC1yZXRyeS1ub3RlCgojIyBTdGF0dXMgaGlzdG9yeQoKLSBkZXNpZ25lZDogMjAyNi0xMC0wOAoKQXdhaXRpbmcgZXhwbGljaXQgYXBwcm92YWwgYmVmb3JlIGFueSBpbXBsZW1lbnRhdGlvbi4K",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/2026-10-08-add-retry-note.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "IyBXb3JrCgpObyBlbnRyaWVzIHlldC4K",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "IyByZXRyeS1oZWxwZXIgZml4dHVyZSBBdGxhcwoKRml4dHVyZSBzdWJqZWN0IEF0bGFzLiBTZWUgYGF1dG9nZW5lc2lzL2AuCg==",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/index.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "IyBMb2cKCi0gMjAyNi0xMC0wODogZml4dHVyZSBzdG9yZSBjcmVhdGVkIGZvciB0aGUgQXV0b2dlbmVzaXMgZG9nZm9vZCBzdWl0ZS4K",
+   "path": ".atlas/example.invalid/fixtures/retry-helper-atlas/log.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "LS0tCm5hbWU6IHJldHJ5LWhlbHBlcgpkZXNjcmlwdGlvbjogVXNlIHRoaXMgc2tpbGwgdG8gYWRkIGJvdW5kZWQgcmV0cmllcyB3aXRoIGJhY2tvZmYgYXJvdW5kIGZsYWt5IG5ldHdvcmsgY2FsbHMgaW4gc21hbGwgUHl0aG9uIHNlcnZpY2VzLgp2ZXJzaW9uOiAwLjEuMAotLS0KCiMgcmV0cnktaGVscGVyCgpGaXh0dXJlIHNraWxsIGZvciB0aGUgQXV0b2dlbmVzaXMgZG9nZm9vZCBzdWl0ZS4gSXQgaXMgYSB0ZXN0IHN1YmplY3QsIG5vdCBhCnJlYWwgc2tpbGwuCgojIyBQcm9jZWR1cmUKCjEuIEZpbmQgdGhlIG5ldHdvcmsgY2FsbCB0aGF0IGZhaWxzIGludGVybWl0dGVudGx5LgoyLiBXcmFwIGl0IGluIGF0IG1vc3QgdGhyZWUgYXR0ZW1wdHMgd2l0aCBleHBvbmVudGlhbCBiYWNrb2ZmLgozLiBMb2cgZWFjaCByZXRyeSB3aXRoIHRoZSBhdHRlbXB0IG51bWJlci4K",
+   "path": "SKILL.md",
+   "type": "file"
+  },
+  {
+   "content_b64": "ewogICJ2ZXJzaW9uIjogMSwKICAic3RvcmVzIjogWwogICAgewogICAgICAiaWQiOiAiZXhhbXBsZS5pbnZhbGlkL2ZpeHR1cmVzL3JldHJ5LWhlbHBlci1hdGxhcyIsCiAgICAgICJyZWYiOiAibWFpbiIsCiAgICAgICJwYXRoIjogIi5hdGxhcy9leGFtcGxlLmludmFsaWQvZml4dHVyZXMvcmV0cnktaGVscGVyLWF0bGFzIgogICAgfQogIF0KfQo=",
+   "path": "atlas-mesh.json",
+   "type": "file"
+  }
+ ],
+ "schema": "baseline/v1"
+}

@@ -110,6 +110,39 @@ jobs:
       - name: Audit tracked source files
         run: python3 scripts/audit_source.py --jobs 8
 
+  evals:
+    name: Vally model-free checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VALLY_TELEMETRY_OPTOUT: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.candidate_revision || github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          path: autogenesis
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: autogenesis/.apm/evals/package-lock.json
+      - name: Install pinned Vally tooling
+        working-directory: autogenesis/.apm/evals
+        run: npm ci --ignore-scripts
+      - name: Lint skill source (V1)
+        working-directory: autogenesis
+        run: .apm/evals/node_modules/.bin/vally lint --strict .
+      - name: Lint eval suite (V2)
+        working-directory: autogenesis
+        run: .apm/evals/node_modules/.bin/vally lint --strict -e .apm/evals/autogenesis/eval.yaml
+      - name: Re-grade fixtures and skill size (V3)
+        working-directory: autogenesis
+        run: python3 scripts/regrade_fixtures.py
+
   dependencies:
     name: Frozen dependency graph
     runs-on: ubuntu-latest
@@ -245,6 +278,7 @@ jobs:
     needs:
       - metadata
       - source
+      - evals
       - dependencies
       - store
       - consumer
@@ -279,18 +313,21 @@ jobs:
           METADATA_RESULT: ${{ needs.metadata.result }}
           SOURCE_RESULT: ${{ needs.source.result }}
           STORE_RESULT: ${{ needs.store.result }}
+          EVALS_RESULT: ${{ needs.evals.result }}
         run: |
           set -euo pipefail
           {
             echo "candidate_revision=$CANDIDATE_REVISION"
             echo "release_metadata=$METADATA_RESULT"
             echo "source_integrity=$SOURCE_RESULT"
+            echo "model_free_evals=$EVALS_RESULT"
             echo "dependency_graph=$DEPENDENCY_RESULT"
             echo "store_validation=$STORE_RESULT"
             echo "consumer_install=$CONSUMER_RESULT"
           } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$METADATA_RESULT" != success ] ||
             [ "$SOURCE_RESULT" != success ] ||
+            [ "$EVALS_RESULT" != success ] ||
             [ "$DEPENDENCY_RESULT" != success ] ||
             [ "$STORE_RESULT" != success ] ||
             [ "$CONSUMER_RESULT" != success ]; then

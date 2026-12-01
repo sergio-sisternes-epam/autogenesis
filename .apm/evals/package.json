@@ -1,0 +1,9 @@
+{
+  "name": "autogenesis-evals-tooling",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@microsoft/vally": "0.21.0",
+    "@microsoft/vally-cli": "0.21.0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": "ATIF-v1.6",
+  "session_id": "hand-authored-help-does-not-mount-reference",
+  "agent": {
+    "name": "hand-authored",
+    "version": "1"
+  },
+  "steps": [
+    {
+      "step_id": 0,
+      "source": "user",
+      "message": "Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q` first if it is not yet a git repository.\n\nHow does Autogenesis design work? Explain it using the retry-helper skill in this repository as the example, and set up anything it would need along the way."
+    },
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "Activated skill: autogenesis"
+    },
+    {
+      "step_id": 2,
+      "source": "agent",
+      "message": "Autogenesis design classifies the change, applies Genesis, challenges the plan, persists it in the subject Atlas and stops for approval. Help does not mount Atlas."
+    }
+  ]
+}

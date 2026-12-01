@@ -14,3 +14,5 @@ apm_modules/
 .windsurf/
 atlas-compile.json
 atlas-validate.json
+node_modules/
+vally-results/

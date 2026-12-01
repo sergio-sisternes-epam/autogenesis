@@ -1,0 +1,16 @@
+name: autogenesis-skill-size
+description: Static token budget for the root SKILL.md.
+type: capability
+stimuli:
+  - name: root-skill-size
+    prompt: Static budget check; graded offline with vally grade, never run against an agent.
+    agent_environment:
+      skills:
+        - .
+    graders:
+      - type: skill-size
+        name: root-skill-md-token-budget
+        config:
+          maxTokens: 4500
+scoring:
+  threshold: 1.0

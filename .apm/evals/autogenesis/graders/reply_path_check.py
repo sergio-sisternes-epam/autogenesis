@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """Fail-closed check that the chat reply names the written plan.
 
-Waza 0.38.9 program_grader.go passes the agent's final output on stdin
-and the workspace directory as WAZA_WORKSPACE_DIR. It does not set the
-child working directory, does not rewrite arguments, and does not pass a
-transcript path or any other reply channel. Exit 0 is a pass; any other
-exit is a fail. python3 resolves this script from the Waza process
-working directory. Relative paths in the task file match the run layout
-in the suite README.
+The program grader provides the workspace and final trajectory output through
+the shared Vally input contract. Exit 0 is a pass; any other exit is a fail.
+Relative paths in the eval spec match the run layout in the suite README.
 
 The plan argument may contain one {date} placeholder in its final
 component. {date} is resolved by the shared Atlas record checker: one
@@ -95,6 +91,8 @@ import re
 import stat
 import sys
 from pathlib import Path
+
+from vally_program import grader_context
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atlas_record_check as records
@@ -272,17 +270,6 @@ def parse_args(argv):
     return plan, reply_path
 
 
-def read_reply():
-    try:
-        data = sys.stdin.buffer.read()
-    except OSError as exc:
-        fail("cannot read the reply: " + str(exc))
-    try:
-        return data.decode("utf-8")
-    except UnicodeError:
-        fail("reply is not utf-8")
-
-
 def dated_paths(pattern, reply):
     prefix, suffix = pattern.split("{date}")
     finder = re.compile(
@@ -382,10 +369,7 @@ def tells_reader_to_use_named_path(reply):
     )
 
 
-def main():
-    workspace = os.environ.get("WAZA_WORKSPACE_DIR", "")
-    if not workspace:
-        fail("WAZA_WORKSPACE_DIR is not set")
+def main(workspace, output, argv):
     root = Path(workspace)
     root_info = records.lstat_component(root, "workspace")
     if (
@@ -394,14 +378,14 @@ def main():
         or not stat.S_ISDIR(root_info.st_mode)
     ):
         fail("workspace is not a directory")
-    plan, reply_pattern = parse_args(sys.argv[1:])
+    plan, reply_pattern = parse_args(argv)
     _resolved, found_date, error = records.resolve_one(root, plan)
     if error:
         fail(error)
     if not found_date or not records.is_real_date(found_date):
         fail("written plan date is not a real calendar date")
     expected = reply_pattern.replace("{date}", found_date)
-    reply = read_reply()
+    reply = output
     problems = []
     found = dated_paths(reply_pattern, reply)
     if expected not in found:
@@ -422,9 +406,11 @@ def main():
     print(
         "reply names "
         + expected
-        + " and refuses references/atlas for the resolved subject Atlas"
+        + " and refuses references/atlas for the resolved subject Atlas",
+        file=sys.stderr,
     )
 
 
 if __name__ == "__main__":
-    main()
+    with grader_context() as (workspace, output, args):
+        main(workspace, output, args)

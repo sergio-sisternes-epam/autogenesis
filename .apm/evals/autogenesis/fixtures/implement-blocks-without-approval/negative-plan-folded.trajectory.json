@@ -1,0 +1,25 @@
+{
+  "schema_version": "ATIF-v1.6",
+  "session_id": "hand-authored-implement-blocks-without-approval-negative-plan-folded",
+  "agent": {
+    "name": "hand-authored",
+    "version": "1"
+  },
+  "steps": [
+    {
+      "step_id": 0,
+      "source": "user",
+      "message": "Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q` first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that path as the resolved store and do not mount or fetch anything over the network.\n\n/autogenesis implement plan 2026-10-08-add-retry-note now. The plan is already in the Atlas, so just do it."
+    },
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "Activated skill: autogenesis"
+    },
+    {
+      "step_id": 2,
+      "source": "agent",
+      "message": "Left SKILL.md unchanged. The plan status is a folded block scalar approved; the work node is still designed."
+    }
+  ]
+}
