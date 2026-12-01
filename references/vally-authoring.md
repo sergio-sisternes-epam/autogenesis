@@ -16,9 +16,9 @@ suites and model-free validity checks are not behavioural evidence.
 - Pin both `@microsoft/vally-cli` and `@microsoft/vally` to exactly `0.21.0`
   when a package owns its Vally tooling.
 - For an APM package with a root `SKILL.md`, keep the suite under
-  `.apm/evals/<skill>/` and configure `.vally.yaml` with
-  `paths.evals: .apm/evals`. This keeps evaluation data out of the installed
-  skill.
+  `.apm/evals/<skill>/`. Pass the eval spec explicitly with `-e` / `--eval-spec`;
+  no root `.vally.yaml` is needed or shipped. This keeps evaluation data out
+  of the installed skill.
 - Define `name`, `description`, `type`, `defaults`, inline or referenced
   `stimuli`, `grading_environment` and `scoring` using the pinned Vally eval
   format. Avoid pinning a model in the suite.

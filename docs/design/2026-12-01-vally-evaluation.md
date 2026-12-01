@@ -99,7 +99,7 @@ Recorded from the repository owner on 2026-12-01:
 | Waza | Vally 0.21.0 |
 |---|---|
 | `eval.yaml` with `skill`, `schemaVersion`, `tasks` globs | `eval.yaml` with `name`, `description`, `type`, `defaults`, `stimuli`, `scoring` |
-| `.waza.yaml` `paths.evals`, token limits | `.vally.yaml` `paths.evals`; only the `SKILL.md` limit survives (skill-size) |
+| `.waza.yaml` `paths.evals`, token limits | eval config is passed explicitly; only the `SKILL.md` limit survives (skill-size) |
 | `trials_per_task: 3`, `timeout_seconds: 900` | `defaults.runs: 3`, `defaults.timeout: 15m` |
 | `parallel: false` | runner flag `--workers 1` |
 | `executor: copilot-sdk`, placeholder model | default `copilot-sdk` executor; runner passes `--model` / `--judge-model` |
@@ -157,8 +157,9 @@ Recorded from the repository owner on 2026-12-01:
    negative fixture fails under V3.
 8. `graders-use-vally-contract`: graders read the Vally environment, fail
    closed without it, and contain no Waza names.
-9. `suite-not-shipped`: `.apm/` and `.vally.yaml` stay out of the installed
-   package.
+9. `suite-not-shipped`: eval specs are passed explicitly with `-e` / `--eval-spec`;
+   `.apm/` and any root `.vally.yaml` stay out of the installed package, while
+   `docs/` ships as documentation.
 10. `no-vally-apm-dependency`: `apm.yml` and `apm.lock.yaml` dependencies are
     unchanged.
 

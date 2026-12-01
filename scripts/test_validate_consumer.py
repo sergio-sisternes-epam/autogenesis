@@ -413,6 +413,9 @@ version: {contract.version}
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
             package_root = self.create_package_root(workspace)
+            design_doc = package_root / "docs" / "design" / "evaluation.md"
+            design_doc.parent.mkdir(parents=True)
+            design_doc.write_text("# Design\n", encoding="utf-8")
             consumer = workspace / "consumer"
             consumer.mkdir()
             target = "agent-skills"
@@ -427,6 +430,9 @@ version: {contract.version}
                 / package_root.name
             )
             self.assertEqual(validate_consumer.shipped_suite_paths(skill_root), [])
+            self.assertTrue(
+                (skill_root / "docs" / "design" / "evaluation.md").is_file()
+            )
 
     def test_shipped_eval_suite_is_rejected(self) -> None:
         cases = {
@@ -436,7 +442,6 @@ version: {contract.version}
                 [".apm/", ".apm/evals/"],
             ),
             ".vally.yaml": (Path(".vally.yaml"), [".vally.yaml"]),
-            "docs": (Path("docs/design/evaluation.md"), ["docs/"]),
             "eval.yaml": (
                 Path("references/modules/design/nested/eval.yaml"),
                 ["references/modules/design/nested/eval.yaml"],

@@ -989,10 +989,7 @@ class SourceContractTests(unittest.TestCase):
     def test_dogfood_suite_is_kept_out_of_the_shipped_package(self) -> None:
         self.assertFalse((ROOT / "evals").exists())
         self.assertTrue((ROOT / ".apm/evals/autogenesis/eval.yaml").is_file())
-        self.assertEqual(
-            (ROOT / ".vally.yaml").read_text(encoding="utf-8"),
-            "paths:\n  evals: .apm/evals\n",
-        )
+        self.assertFalse((ROOT / ".vally.yaml").exists())
 
     def test_plan_change_class_patterns_tell_fixtures_apart(self) -> None:
         yaml = self._require_yaml()
