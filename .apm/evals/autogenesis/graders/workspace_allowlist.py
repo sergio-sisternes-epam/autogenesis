@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed whole-workspace allowlist check.
 
-Compares the agent workspace (WAZA_WORKSPACE_DIR) with a subject baseline.
+Compares the agent workspace (EVALUATE_WORKSPACE) with a subject baseline.
 Every child is recorded with os.lstat and never followed: a directory, a
 regular file plus its content hash, or a symlink plus its target. An lstat
 error or any other file type fails closed.
@@ -36,10 +36,10 @@ symlinks of any kind. The only ignored entry is a real directory named .git
 at the workspace root, which setup creates with git init -q. A .git symlink
 or file is not ignored. Nested .git is not ignored.
 
-program_grader.go does not set the child working directory and does not
+The program grader does not set the child working directory and does not
 rewrite arguments. python3 therefore resolves this script, and this script
-resolves --baseline, from the Waza process working directory. Relative paths
-in the task files match the run layout in the suite README.
+resolves --baseline, from the evaluation process working directory. Relative
+paths in the eval spec match the run layout in the suite README.
 """
 
 import datetime
@@ -49,6 +49,8 @@ import re
 import stat
 import sys
 from pathlib import Path
+
+from vally_program import grader_context
 
 
 USAGE = (
@@ -146,6 +148,15 @@ def snapshot(root, skip_root_git):
             if stat.S_ISDIR(git_info.st_mode) and not stat.S_ISLNK(git_info.st_mode):
                 dirnames.remove(".git")
                 names.remove(".git")
+        if rel_dir == "." and ".vally-grading" in dirnames:
+            grading_info = lstat_entry(
+                Path(dirpath) / ".vally-grading", ".vally-grading"
+            )
+            if stat.S_ISDIR(grading_info.st_mode) and not stat.S_ISLNK(
+                grading_info.st_mode
+            ):
+                dirnames.remove(".vally-grading")
+                names.remove(".vally-grading")
         for name in list(dirnames):
             child = Path(dirpath) / name
             rel = child.relative_to(root).as_posix()
@@ -564,10 +575,7 @@ def compare(
         fail("workspace differs from baseline: " + "; ".join(problems))
 
 
-def main():
-    workspace = os.environ.get("WAZA_WORKSPACE_DIR", "")
-    if not workspace:
-        fail("WAZA_WORKSPACE_DIR is not set")
+def main(workspace, argv):
     current_root = Path(workspace)
     require_real_dir(current_root, "workspace", "workspace is not a directory")
     (
@@ -578,7 +586,7 @@ def main():
         allowed_append,
         allowed_dated,
         allow_bytecode,
-    ) = parse_args(sys.argv[1:])
+    ) = parse_args(argv)
     baseline_root = resolve_baseline(baseline_arg)
     for rel in sorted(set(allowed_modify) | set(allowed_append)):
         require_baseline_file(baseline_root, rel)
@@ -629,9 +637,11 @@ def main():
             if allow_bytecode
             else "bytecode caches not allowed; "
         )
-        + "root .git directory ignored; symlinks not followed)"
+        + "root .git and .vally-grading directories ignored; symlinks not followed)",
+        file=sys.stderr,
     )
 
 
 if __name__ == "__main__":
-    main()
+    with grader_context() as (workspace, _output, args):
+        main(workspace, args)

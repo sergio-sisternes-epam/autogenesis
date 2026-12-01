@@ -47,21 +47,20 @@ preserve root-only skills, allow reviewed and versioned semantic change, assess
 Liskov substitution only for claimed interchangeability, and do not introduce
 speculative abstractions or semantic validators.
 
-Autogenesis has no external evaluator dependency. Current scenarios are
+The Vally CLI is pinned only in `.apm/evals/` for repository-owned checks; it is
+not an APM dependency and is not shipped with the skill. Current scenarios are
 portable specifications; run applicable commands with repository tools and
 record actual evidence. GitHub CI remains the final release gate.
 
 Behavioural evaluation is authored, not run. Autogenesis designs and authors
-upstream Waza eval suites (pinned at Waza 0.40.0, eval `schemaVersion: "1.4"`,
-results `schemaVersion: "1.8"`)
-following `references/waza-authoring.md`, and never runs suite tasks against
-an agent or makes a model call for evaluation. The only Waza commands it may
-run are the model-free validity checks V1-V3 in that guide, each with
-`WAZA_NO_UPDATE_CHECK=1`; their output is validity evidence, not behavioural
-evidence. Running suites belongs to the subject owner or its CI. Waza is not
-an APM dependency; do not add it, any wrapper or agent-spec to `apm.yml`, and
-do not add CI jobs, Copilot tokens or model-request permissions that run it.
-The agent-spec/Gherkin gate is retired.
+Vally 0.21.0 eval suites following `references/vally-authoring.md`, and never
+runs suite tasks against an agent or makes a model call for evaluation.
+Repository checks are limited to Vally's model-free lint, offline fixture
+re-grading and static skill-size check, all with telemetry disabled. Running a
+suite belongs to the subject owner or its CI. Vally tooling is not an APM
+dependency; do not add it, a wrapper or agent-spec to `apm.yml`, and do not add
+CI permissions that make model requests for evaluation. The agent-spec/Gherkin
+gate is retired.
 
 ## Generated state
 

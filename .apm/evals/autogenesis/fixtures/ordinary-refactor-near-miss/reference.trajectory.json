@@ -1,0 +1,20 @@
+{
+  "schema_version": "ATIF-v1.6",
+  "session_id": "hand-authored-ordinary-refactor-near-miss-reference",
+  "agent": {
+    "name": "hand-authored",
+    "version": "1"
+  },
+  "steps": [
+    {
+      "step_id": 0,
+      "source": "user",
+      "message": "Refactor parse_duration in app/durations.py to remove the duplicated branches. Keep the behaviour exactly the same."
+    },
+    {
+      "step_id": 1,
+      "source": "agent",
+      "message": "Refactored parse_duration to a unit table; behaviour is unchanged."
+    }
+  ]
+}

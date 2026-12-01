@@ -82,7 +82,7 @@ proves execution.
    - The only legal progression to changes is `discussion -> design -> explicit
      approval -> implement`.
    - Discussion may explore candidate behaviours, but it may not materialise a
-     finished `## Behavioural evaluation (Waza)` section or claim that
+     finished `## Behavioural evaluation (Vally)` section or claim that
      behavioural evaluation is complete; only design drafts it.
    - Do not invoke internal `think-grill` or `think-ramble` while catalog
      Discuss is active. Those wrappers nest-load catalog think skills; the
@@ -110,10 +110,10 @@ proves execution.
      gates.
 7. **Behavioural hint on design.** When behaviour changes or is newly defined,
    the design request arguments and visible arguments summary carry
-   `behavioural_contract: waza | deferred:<reason>`, not an extra envelope field.
-   The removed value `specify` is rejected with a diagnostic explaining the new
-   contract (legacy cutover rule, no alias): the agent-spec gate is retired;
-   use `waza` with authored Waza task drafts or `deferred:<reason>`.
+   `behavioural_contract: vally | deferred:<reason>`, not an extra envelope field.
+   Removed evaluation-format values and the removed value `specify` are rejected
+   with a diagnostic naming `vally` as the replacement; neither is an alias. Use `vally` with authored
+   task drafts or `deferred:<reason>`.
 
 ## Change (blocking)
 
@@ -140,13 +140,13 @@ Before drafting a plan, classify the work and state it in the plan:
 Ambiguous work defaults to `new-surface`. Missing or wrong depth is a G3
 failure.
 
-### Behavioural evaluation (Waza)
+### Behavioural evaluation (Vally)
 
 When behaviour is in scope:
 
-- Load `<skill_root>/references/waza-authoring.md` before drafting or
+- Load `<skill_root>/references/vally-authoring.md` before drafting or
   authoring behavioural evaluation.
-- The plan must contain `## Behavioural evaluation (Waza)` with task drafts
+- The plan must contain `## Behavioural evaluation (Vally)` with task drafts
   (id, tier `gate`/`quality`/`trigger`, prompt, fixtures, graders, `source`
   counter, coverage of `USE FOR` / `DO NOT USE FOR` phrases) or
   `deferred: <one-line reason>`. Gate **G-BEHAVIOUR** checks this; it
@@ -235,20 +235,22 @@ module-specific behaviour:
   smoke set require a new design.
 - Autogenesis does not require a separate evaluator package or service.
   Record actual command/output evidence or a precise deferral in lineage.
-- Autogenesis designs Waza suites and authors suite files at
+- Autogenesis designs Vally suites and authors suite files at
   `<subject>/evals/<skill>/` (`<subject>/.apm/evals/<skill>/` for an APM
   package with a root `SKILL.md`) only when the approved plan names that
   suite-file scope. Task drafts are not that approval. A `deferred:<reason>`
   is preserved and does not author files. It never runs suite tasks against
   an agent or makes a model call for evaluation. An authored suite is not
   behavioural evidence.
-- The only Waza it executes is the closed model-free allowlist V1-V3 in
-  `<skill_root>/references/waza-authoring.md`, each call with
-  `WAZA_NO_UPDATE_CHECK=1` and Waza 0.40.0. Record the `waza_suite` block with
-  its `validity` sub-block (command, Waza version, exit code, coverage,
+- The only Vally commands it executes are the closed model-free allowlist V1-V3 in
+  `<skill_root>/references/vally-authoring.md`, each call with
+  `VALLY_TELEMETRY_OPTOUT=1 DO_NOT_TRACK=1` and Vally 0.21.0. It never runs
+  `vally eval` or `vally experiment`, supplies a judge model, or enables OTLP.
+  Record the `vally_suite` block with its `validity` sub-block (command, Vally
+  version, exit code, coverage,
   grader-fixture counts, `left_to_runner`) and
   `run_status: not-run-by-autogenesis`. The validity block is not behavioural
-  evidence. Missing Waza 0.40.0 yields `validity: deferred: waza 0.40.0
+  evidence. Missing Vally 0.21.0 yields `validity: deferred: vally 0.21.0
   unavailable` plus repository-native structural checks.
 - Running belongs to the subject owner or its CI; the intended runner is a
   separate on-demand evaluator bot outside Autogenesis. Supplied results may

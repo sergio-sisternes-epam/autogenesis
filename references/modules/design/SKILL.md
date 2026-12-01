@@ -11,9 +11,9 @@ metadata:
 ## Arguments
 
 - Required: `objective` (the requested skill change).
-- Optional: `change_evidence`, `behavioural_contract` (`waza` or explicit
-  `deferred:<reason>`; the removed value `specify` is rejected with a
-  diagnostic).
+- Optional: `change_evidence`, `behavioural_contract` (`vally` or explicit
+  `deferred:<reason>`; removed evaluation-format values and `specify` are
+  rejected with a diagnostic naming `vally` as the replacement).
 - Subject, mode, operation, work identity, Atlas and approval are parent-owned
   context, not arguments. Follow
   `<skill_root>/references/modules/workflow-discipline/SKILL.md` and its
@@ -115,15 +115,15 @@ This operation **stops for approval**. Request **implement** only after explicit
    Filename contract: `<subject>/references/scenarios/<capability>-adversarial-vN.yaml` (new file + bump; keep prior).
    Implement may later **add** smokes; it must not **drop** approved ones without a new design.
 
-6b. **Behavioural evaluation (Waza) drafts (when behaviour is in scope)**
+6b. **Behavioural evaluation (Vally) drafts (when behaviour is in scope)**
    For any design that changes or defines skill/agent behaviour (new-skill, new-surface affecting runtime, or explicit behavioural evaluation):
-   - Load `<skill_root>/references/waza-authoring.md` and follow it.
-   - Plan must include a `## Behavioural evaluation (Waza)` section with task drafts (id, tier `gate` / `quality` / `trigger`, tempting prompt, fixtures, graders, `source` counter, coverage of `USE FOR` / `DO NOT USE FOR` phrases) **or** exactly `deferred: <one-line reason>`. Preserve a deferral as written; do not add drafts beside it.
+   - Load `<skill_root>/references/vally-authoring.md` and follow it.
+   - Plan must include a `## Behavioural evaluation (Vally)` section with task drafts (id, tier `gate` / `quality` / `trigger`, tempting prompt, fixtures, graders, `source` counter, coverage of `USE FOR` / `DO NOT USE FOR` phrases) **or** exactly `deferred: <one-line reason>`. Preserve a deferral as written; do not add drafts beside it.
    - Drafting tasks does not approve suite files. If implement is to author `evals/` or `.apm/evals/` files, the plan scope must name that suite-file scope explicitly. Task drafts alone are not that scope.
    - When the section drafts tasks rather than deferring, every gate task draft names its reference fixture (known-good, must pass) and negative control (known-bad, must fail).
-   - Converting step-6 behavioural counters into Waza gate tasks is optional, and only inside that explicit suite-file scope. Tag any such task `adversarial`, `<capability>-adversarial-vN` and the smoke id. A deferral does not convert counters.
-   - Derived skills get no suite by default; recommend the Waza format only, and add `evals/` files to a derived skill only with explicit approval in its plan.
-   - Activation card for this design Run must carry the hint `behavioural_contract: waza | deferred:<reason>` when behaviour is in scope. The removed value `specify` is rejected with a diagnostic explaining the new contract (legacy cutover rule, no alias).
+   - Converting step-6 behavioural counters into Vally gate tasks is optional, and only inside that explicit suite-file scope. Tag any such task `adversarial`, `<capability>-adversarial-vN` and the smoke id. A deferral does not convert counters.
+   - Derived skills get no suite by default; recommend the Vally format only, and add `evals/` files to a derived skill only with explicit approval in its plan.
+   - Activation card for this design Run must carry the hint `behavioural_contract: vally | deferred:<reason>` when behaviour is in scope. Removed evaluation-format values and the removed value `specify` are rejected with a diagnostic naming `vally` as the replacement; neither is an alias.
    - Design drafts tasks; it never runs them and makes no model call for evaluation.
    Missing section or missing hint → **Change incomplete**; do not claim design complete.
 
@@ -133,20 +133,20 @@ This operation **stops for approval**. Request **implement** only after explicit
    - **Deterministic smokes (primary):** file/dir presence or absence,
      JSON/front-matter keys, receipts, exit codes, fail-closed artefacts,
      forbidden roots, network/process checks as applicable. Map each in-scope
-     behaviour (or Waza gate task) to an executable command or existing
+     behaviour (or Vally gate task) to an executable command or existing
      repository check. Do not require a separate evaluator.
-   - **Agent evaluations (secondary):** authored Waza `quality` tasks for the subject owner to run; never run by Autogenesis and never the sole evidence for a behaviour that admits a deterministic check.
+   - **Agent evaluations (secondary):** authored Vally `quality` tasks for the subject owner to run; never run by Autogenesis and never the sole evidence for a behaviour that admits a deterministic check.
    Anti-pattern: **soft-only evaluation** (behavioural claim validated only by prose).
    Missing Evaluation plan on in-scope behavioural work → **Change incomplete**.
 
 7. **Present pinned plan for approval**
-   Plan location, pins, C1–C5 + Genesis check, Catalogue Review (or n/a), behavioural evaluation (Waza) drafts (or deferred), evaluation plan (or n/a), exact scope, non-goals, adversarial draft, explicit wait-for-approval statement and invocation receipt.
+   Plan location, pins, C1–C5 + Genesis check, Catalogue Review (or n/a), behavioural evaluation (Vally) drafts (or deferred), evaluation plan (or n/a), exact scope, non-goals, adversarial draft, explicit wait-for-approval statement and invocation receipt.
    The presented plan **must** visibly contain the `## Genesis Artifacts` section.
    Without approval = plan only / blocked.
 
 ## Change gates
 
-G3 (change-class + genesis depth by class), G7 (stop-for-approval), **G-BEHAVIOUR** (`## Behavioural evaluation (Waza)` drafts or explicit deferral when behaviour is in scope; replaces the retired G-BDD gate), **G-EVAL** (deterministic-first evaluation plan when behaviour is in scope). No G4/G5 implement work.
+G3 (change-class + genesis depth by class), G7 (stop-for-approval), **G-BEHAVIOUR** (`## Behavioural evaluation (Vally)` drafts or explicit deferral when behaviour is in scope; replaces the retired G-BDD gate), **G-EVAL** (deterministic-first evaluation plan when behaviour is in scope). No G4/G5 implement work.
 Consistency note: workflow-discipline remains the sole source of Enter/Change/Exit rules; this operation only specialises the design procedure.
 
 ## Exit

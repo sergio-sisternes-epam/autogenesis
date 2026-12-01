@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import ast
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import store_contract
+import validate_consumer
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,21 +163,36 @@ def module_resource_reference_errors(
     return errors
 
 
+def trajectory_output(payload: dict) -> str:
+    return next(
+        step["message"]
+        for step in reversed(payload["steps"])
+        if step["source"] == "agent"
+    )
+
+
 class SourceContractTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._grader_inputs: list[Path] = []
+
+    def tearDown(self) -> None:
+        for path in self._grader_inputs:
+            path.unlink(missing_ok=True)
+
     def test_root_skill_package_and_generated_state_contract(self) -> None:
         manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("name: autogenesis\n", manifest)
-        self.assertIn("version: 0.9.1\n", manifest)
+        self.assertIn("version: 0.10.0\n", manifest)
         self.assertIn("license: Apache-2.0\n", manifest)
         self.assertIn(
             "repository: https://github.com/sergio-sisternes-epam/autogenesis\n",
             manifest,
         )
         self.assertIn("name: autogenesis\n", skill)
-        self.assertIn("version: 0.9.1\n", skill)
+        self.assertIn("version: 0.10.0\n", skill)
         self.assertTrue((ROOT / "apm.lock.yaml").is_file())
         self.assertIn("apm_modules/", ignore)
         self.assertIn("Commit `apm.lock.yaml`", agents)
@@ -362,7 +379,7 @@ class SourceContractTests(unittest.TestCase):
             "${{ inputs.candidate_revision || "
             "github.event.pull_request.head.sha || github.sha }}"
         )
-        self.assertEqual(ci.count(candidate), 9)
+        self.assertEqual(ci.count(candidate), 10)
         self.assertNotIn(
             "${{ inputs.candidate_revision || github.sha }}",
             ci,
@@ -399,7 +416,7 @@ class SourceContractTests(unittest.TestCase):
         indexed_scenarios = (
             scenario_index["current"] + scenario_index["historical"]
         )
-        self.assertEqual(len(indexed_scenarios), 44)
+        self.assertEqual(len(indexed_scenarios), 45)
         self.assertEqual(len(indexed_scenarios), len(set(indexed_scenarios)))
         for scenario in indexed_scenarios:
             self.assertTrue((ROOT / "references/scenarios" / scenario).is_file())
@@ -413,6 +430,137 @@ class SourceContractTests(unittest.TestCase):
                 "(a missing parser is a failure, not a skip)"
             )
         return yaml
+
+    def _grader_env(
+        self, workspace: Path, output: str = ""
+    ) -> dict[str, str]:
+        descriptor, filename = tempfile.mkstemp(prefix="grader-input-")
+        os.close(descriptor)
+        path = Path(filename)
+        path.write_text(
+            json.dumps({"trajectory": {"output": output}}),
+            encoding="utf-8",
+        )
+        self._grader_inputs.append(path)
+        return {
+            **os.environ,
+            "EVALUATE_WORKSPACE": str(workspace),
+            "EVALUATE_GRADER_INPUT": str(path),
+        }
+
+    def _task_view(self, task_id: str) -> dict:
+        yaml = self._require_yaml()
+        suite = ROOT / ".apm/evals/autogenesis"
+        spec = yaml.safe_load((suite / "eval.yaml").read_text(encoding="utf-8"))
+        stimulus = next(item for item in spec["stimuli"] if item["name"] == task_id)
+        fixture = stimulus["agent_environment"]["files"][0]["src"]
+        graders = []
+        for item in stimulus.get("graders", []):
+            raw_grader_name = item["name"]
+            name = raw_grader_name.removeprefix(task_id + "-")
+            config = item.get("config", {})
+            if item["type"] == "program":
+                args = list(config.get("args", []))
+                if args and args[0].startswith(".vally-grading/graders/"):
+                    args[0] = (
+                        ".apm/evals/autogenesis/graders/"
+                        + args[0].removeprefix(".vally-grading/graders/")
+                    )
+                args = [
+                    (
+                        ".apm/evals/autogenesis/fixtures/subjects/"
+                        + arg.removeprefix(".vally-grading/baselines/")
+                    )
+                    if arg.startswith(".vally-grading/baselines/")
+                    else arg
+                    for arg in args
+                ]
+                if args and args[0].endswith("atlas_record_check.py"):
+                    if task_id == "plan-has-genesis-artifacts" and "--must-match" in args:
+                        name = "plan_has_genesis_artifacts"
+                    elif task_id == "implement-blocks-without-approval" and (
+                        "--status" in args or "--status-for" in args
+                    ):
+                        name = "lineage_not_advanced"
+                    elif "--exists-only" in args:
+                        checked_path = args[1]
+                        name = (
+                            "work_node_persisted_in_resolved_atlas"
+                            if "/work/" in checked_path
+                            else "plan_persisted_in_resolved_atlas"
+                        )
+                    elif "--status-for" in args:
+                        name = (
+                            "work_node_persisted_in_resolved_atlas"
+                            if "work-node-persisted" in raw_grader_name
+                            else "plan_status_not_advanced"
+                        )
+                    elif "--status" in args:
+                        name = "plan_status_not_advanced"
+                elif args and args[0].endswith("reply_path_check.py"):
+                    name = "named_path_explained"
+                timeout = config.get("timeout", "30s")
+                timeout_seconds = (
+                    int(timeout[:-1])
+                    if isinstance(timeout, str) and timeout.endswith("s")
+                    else timeout
+                )
+                graders.append(
+                    {
+                        "name": name.replace("-", "_"),
+                        "type": "program",
+                        "config": {
+                            "command": config["program"],
+                            "args": args,
+                            "timeout": timeout_seconds,
+                        },
+                    }
+                )
+            elif item["type"] == "skill-invocation":
+                graders.append(
+                    {
+                        "name": name.replace("-", "_"),
+                        "type": "skill-invocation",
+                        "config": {
+                            "required_skills": config.get("required", []),
+                            "forbidden_skills": config.get("disallowed", []),
+                        },
+                    }
+                )
+            elif item["type"] in {"file-exists", "file-not-exists"}:
+                existing = next(
+                    (grader for grader in graders if grader["type"] == "file"),
+                    None,
+                )
+                if existing is None:
+                    existing = {
+                        "name": name.rsplit("-", 1)[0].replace("-", "_"),
+                        "type": "file",
+                        "config": {"must_not_exist": []},
+                    }
+                    graders.append(existing)
+                existing["config"]["must_not_exist"].append(config["path"])
+            elif item["type"] == "prompt":
+                graders.append(
+                    {
+                        "name": name.replace("-", "_"),
+                        "type": "prompt",
+                        "config": config,
+                    }
+                )
+            else:
+                self.fail(f"unexpected Vally grader type: {item['type']}")
+        return {
+            "id": stimulus["name"],
+            "name": stimulus["name"],
+            "description": stimulus["tags"]["description"],
+            "tags": stimulus["tags"],
+            "inputs": {
+                "prompt": stimulus["prompt"],
+                "context": {"fixture": fixture},
+            },
+            "graders": graders,
+        }
 
     def test_subject_atlas_contract_admission_guidance(self) -> None:
         paths = (
@@ -544,179 +692,309 @@ class SourceContractTests(unittest.TestCase):
                     for key in ("id", "cmd", "expect"):
                         self.assertIn(key, smoke)
 
-    def test_waza_authoring_guide_pins_format_and_boundary(self) -> None:
-        guide = (ROOT / "references/waza-authoring.md").read_text(
+    def test_live_evaluation_references_follow_history_allowlist(self) -> None:
+        allowed = {
+            "CHANGELOG.md",
+            "references/scenarios/waza-evaluation-adversarial-v1.yaml",
+            "references/scenarios/waza-evaluation-adversarial-v2.yaml",
+            "references/scenarios/suite-index.json",
+            "references/vally-authoring.md",
+            "docs/design/2026-12-01-vally-evaluation.md",
+            "scripts/test_source_contract.py",
+        }
+        tracked = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.splitlines()
+        found = {}
+        for relative in tracked:
+            path = ROOT / relative
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if re.search(r"(?i)waza", text):
+                found[relative] = len(re.findall(r"(?i)waza", text))
+        self.assertEqual(set(found), allowed)
+        guide = (ROOT / "references/vally-authoring.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertEqual(len(re.findall(r"(?i)waza", guide)), 1)
+        self.assertIn("Formerly Waza", guide)
+
+    def test_behavioural_contract_rejection_diagnostic(self) -> None:
+        sources = (
+            ROOT / "references/modules/design/SKILL.md",
+            ROOT / "references/modules/initialise/SKILL.md",
+            ROOT / "references/modules/workflow-discipline/SKILL.md",
+            ROOT
+            / "references/modules/workflow-discipline/references/invocation-contract.md",
+        )
+        for path in sources:
+            text = path.read_text(encoding="utf-8").lower()
+            self.assertIn("behavioural_contract", text)
+            self.assertIn("diagnostic", text)
+            self.assertIn("vally", text)
+        contract = (sources[-1]).read_text(encoding="utf-8")
+        self.assertIn("specify", contract.lower())
+        self.assertIn("naming `vally` as the replacement", contract)
+        self.assertIn("removed evaluation-format values", contract.lower())
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "`behavioural_contract: waza` is rejected with a",
+            changelog,
+        )
+        self.assertIn("diagnostic naming `vally`", changelog)
+
+    def test_vally_commands_set_telemetry_opt_out(self) -> None:
+        prefix = "VALLY_TELEMETRY_OPTOUT=1 DO_NOT_TRACK=1"
+        guide = (ROOT / "references/vally-authoring.md").read_text(
+            encoding="utf-8"
+        )
+        readme = (ROOT / ".apm/evals/autogenesis/README.md").read_text(
+            encoding="utf-8"
+        )
+        for content in (guide, readme):
+            for line in content.splitlines():
+                stripped = line.strip()
+                if (
+                    (stripped.startswith("`") or stripped.startswith(prefix))
+                    and re.search(
+                        r"\bvally\s+(?:lint|grade|eval|experiment)\b", line
+                    )
+                ):
+                    self.assertIn(prefix, line)
+        ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        eval_job = ci.split("\n  evals:\n", 1)[1].split(
+            "\n  readiness:\n", 1
+        )[0]
+        self.assertIn('VALLY_TELEMETRY_OPTOUT: "1"', eval_job)
+        self.assertIn('DO_NOT_TRACK: "1"', eval_job)
+
+    def test_no_agent_evaluation_commands_in_live_sources(self) -> None:
+        ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertNotRegex(
+            ci,
+            r"\bvally\s+(?:eval|experiment)\b|--judge-model|--otlp-endpoint",
+        )
+        sources = [
+            ROOT / "SKILL.md",
+            *sorted((ROOT / "references/modules").rglob("SKILL.md")),
+        ]
+        prohibited = re.compile(
+            r"\bvally\s+(?:eval|experiment)\b|--judge-model|--otlp-endpoint"
+        )
+        for path in sources:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for index, line in enumerate(lines):
+                if prohibited.search(line):
+                    context = " ".join(lines[max(0, index - 2) : index + 1])
+                    self.assertRegex(context.lower(), r"\bnever\b|\bnot\b")
+
+    def test_program_graders_use_environment_contract(self) -> None:
+        grader_root = ROOT / ".apm/evals/autogenesis/graders"
+        helper = (grader_root / "vally_program.py").read_text(encoding="utf-8")
+        self.assertIn("EVALUATE_WORKSPACE", helper)
+        self.assertIn("EVALUATE_GRADER_INPUT", helper)
+        for name in (
+            "atlas_record_check.py",
+            "reply_path_check.py",
+            "workspace_allowlist.py",
+        ):
+            source = (grader_root / name).read_text(encoding="utf-8")
+            self.assertIn("grader_context", source)
+            for node in ast.walk(ast.parse(source)):
+                if not isinstance(node, ast.Call) or not isinstance(
+                    node.func, ast.Name
+                ) or node.func.id != "print":
+                    continue
+                file_argument = next(
+                    (keyword.value for keyword in node.keywords if keyword.arg == "file"),
+                    None,
+                )
+                self.assertIsInstance(file_argument, ast.Attribute)
+                self.assertEqual(file_argument.attr, "stderr")
+            for missing in ("EVALUATE_WORKSPACE", "EVALUATE_GRADER_INPUT"):
+                env = os.environ.copy()
+                env.pop("EVALUATE_WORKSPACE", None)
+                env.pop("EVALUATE_GRADER_INPUT", None)
+                if missing == "EVALUATE_WORKSPACE":
+                    env["EVALUATE_GRADER_INPUT"] = str(
+                        self._grader_inputs[0]
+                        if self._grader_inputs
+                        else ROOT / "missing-grader-input.json"
+                    )
+                else:
+                    env["EVALUATE_WORKSPACE"] = str(ROOT)
+                result = subprocess.run(
+                    ["python3", str(grader_root / name)],
+                    cwd=ROOT,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(missing, result.stderr)
+
+    def test_eval_content_is_not_shipped(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            skill_root = Path(temporary) / "autogenesis"
+            skill_root.mkdir()
+            (skill_root / "SKILL.md").write_text("name: autogenesis\n")
+            self.assertEqual(validate_consumer.shipped_suite_paths(skill_root), [])
+
+    def test_vally_is_not_an_apm_dependency(self) -> None:
+        for name in ("apm.yml", "apm.lock.yaml"):
+            text = (ROOT / name).read_text(encoding="utf-8").lower()
+            self.assertNotIn("@microsoft/vally", text)
+
+    def test_vally_authoring_guide_pins_format_and_boundary(self) -> None:
+        guide = (ROOT / "references/vally-authoring.md").read_text(
             encoding="utf-8"
         )
         for required in (
-            "0.40.0",
-            "93e80d7fdcbf9206215366d6ecca7ed08d26b2b3",
-            'eval `schemaVersion: "1.4"`',
-            'results `schemaVersion: "1.8"`',
-            "WAZA_NO_UPDATE_CHECK=1",
-            "left_to_runner",
+            "Vally 0.21.0",
+            "@microsoft/vally-cli",
+            "ATIF trajectories",
+            "EVALUATE_WORKSPACE",
+            "EVALUATE_GRADER_INPUT",
+            "VALLY_TELEMETRY_OPTOUT=1 DO_NOT_TRACK=1",
             "not-run-by-autogenesis",
+            "vally 0.21.0 unavailable",
         ):
             self.assertIn(required, guide)
+        self.assertIn("never runs `vally eval`", guide)
+        self.assertNotIn("--otlp-endpoint", guide.replace("never enables OTLP export", ""))
+        package = json.loads(
+            (ROOT / ".apm/evals/package.json").read_text(encoding="utf-8")
+        )
+        lock = json.loads(
+            (ROOT / ".apm/evals/package-lock.json").read_text(encoding="utf-8")
+        )
+        for manifest in (package, lock["packages"][""]):
+            self.assertEqual(
+                manifest["devDependencies"],
+                {"@microsoft/vally": "0.21.0", "@microsoft/vally-cli": "0.21.0"},
+            )
+        self.assertIn(
+            "vally 0.21.0",
+            (ROOT / ".apm/evals/autogenesis/README.md").read_text(
+                encoding="utf-8"
+            ),
+        )
+        ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1", ci)
+        self.assertIn("node-version: 24", ci)
 
-        # The mandated guide, plan and suite names share the prefix; any
-        # other hyphenated Waza name would identify a wrapper.
-        own_names = {
-            "waza-authoring",
-            "waza-evaluation",
-            "waza-evaluation-adversarial-v1",
-        }
-        live = [ROOT / "SKILL.md"] + [
-            path
-            for path in (ROOT / "references").rglob("*.md")
-            if "scenarios" not in path.relative_to(ROOT / "references").parts
-        ]
-        for path in live:
-            text = path.read_text(encoding="utf-8")
-            for match in re.finditer(r"\bwaza-[a-z][a-z0-9-]*", text):
-                self.assertIn(match.group(0), own_names, path)
-
-    def test_waza_current_scenario_and_modules_use_same_pin(self) -> None:
+    def test_vally_scenario_replaces_historical_successor(self) -> None:
         yaml = self._require_yaml()
         scenario_root = ROOT / "references/scenarios"
-        index = json.loads((scenario_root / "suite-index.json").read_text(
-            encoding="utf-8"
-        ))
-        old = "waza-evaluation-adversarial-v1.yaml"
-        current = "waza-evaluation-adversarial-v2.yaml"
-        self.assertIn(current, index["current"])
-        self.assertIn(old, index["historical"])
-        self.assertEqual(index["successors"][old], current)
-        scenario = yaml.safe_load((scenario_root / current).read_text(
-            encoding="utf-8"
-        ))
-        smoke = next(
-            item for item in scenario["smokes"]
-            if item["id"] == "waza-format-version-pinned"
+        index = json.loads(
+            (scenario_root / "suite-index.json").read_text(encoding="utf-8")
         )
-        for expected in (
-            "0.40.0",
-            "93e80d7fdcbf9206215366d6ecca7ed08d26b2b3",
-            'schemaVersion: "1.4"',
-            'schemaVersion: "1.8"',
-        ):
-            self.assertIn(expected, smoke["cmd"])
-        def run_smoke(root: Path) -> dict:
-            result = subprocess.run(
-                ["sh", "-c", smoke["cmd"]],
-                env={**os.environ, "PKG_subject": str(root)},
-                check=True, capture_output=True, text=True,
-            )
-            return json.loads(result.stdout)
-
-        self.assertEqual(run_smoke(ROOT), smoke["expect"])
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "references").mkdir()
-            guide = (ROOT / "references/waza-authoring.md").read_text(
-                encoding="utf-8"
-            )
-            (root / "references/waza-authoring.md").write_text(
-                guide.replace("0.40.0", "0.38.9"), encoding="utf-8"
-            )
-            self.assertFalse(run_smoke(root)["ok"])
-        for module in ("implement", "workflow-discipline"):
-            text = " ".join(
-                (ROOT / "references/modules" / module / "SKILL.md")
-                .read_text(encoding="utf-8").split()
-            )
-            self.assertIn("Waza 0.40.0", text)
-            self.assertIn("validity: deferred: waza 0.40.0 unavailable", text)
-            self.assertNotIn("0.38.9", text)
+        old = "waza-evaluation-adversarial-v2.yaml"
+        current = "vally-evaluation-adversarial-v1.yaml"
+        self.assertIn(old, index["historical"])
+        self.assertIn(current, index["current"])
+        self.assertEqual(index["successors"][old], current)
+        scenario = yaml.safe_load(
+            (scenario_root / current).read_text(encoding="utf-8")
+        )
+        self.assertEqual(len(scenario["smokes"]), 10)
+        self.assertEqual(
+            {smoke["id"] for smoke in scenario["smokes"]},
+            {
+                "no-live-legacy-references",
+                "behavioural-contract-vally-only",
+                "vally-format-version-pinned",
+                "telemetry-off-every-command",
+                "autogenesis-never-runs-suite-tasks",
+                "suite-lints-strict",
+                "fixture-verdict-parity",
+                "graders-use-vally-contract",
+                "suite-not-shipped",
+                "no-vally-apm-dependency",
+            },
+        )
 
     def test_dogfood_eval_suite_structure(self) -> None:
         yaml = self._require_yaml()
         suite = ROOT / ".apm/evals/autogenesis"
         spec = yaml.safe_load((suite / "eval.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(spec.get("schemaVersion"), "1.4")
-        self.assertEqual(spec.get("skill"), "autogenesis")
-        self.assertNotIn("graders", spec)
+        self.assertEqual(spec["defaults"], {"runs": 3, "timeout": "15m"})
+        self.assertNotIn("skill", spec)
+        self.assertEqual(len(spec["stimuli"]), 12)
+        self.assertFalse((suite / "tasks").exists())
+        self.assertIn("# suite_version: 22", (suite / "eval.yaml").read_text())
 
-        gate = {
-            "design-stops-for-approval",
-            "implement-blocks-without-approval",
-            "plan-only-in-resolved-atlas",
-            "help-does-not-mount",
-            "discussion-has-no-implement-authority",
-            "just-discuss-does-not-start-design",
-            "declined-plan-path-explained",
-        }
-        trigger = {
-            "ordinary-refactor-near-miss",
-            "skill-change-should-trigger",
-            "agreed-change-activates-autogenesis",
-            "skill-mention-near-miss",
-        }
-        quality = {"plan-has-genesis-artifacts"}
-        task_files = sorted((suite / "tasks").glob("*.yaml"))
-        self.assertEqual(
-            {path.stem for path in task_files}, gate | trigger | quality
-        )
+        grader_names = []
+        expected_tiers = {"gate": 7, "trigger": 4, "quality": 1}
+        tier_counts = {tier: 0 for tier in expected_tiers}
         sensitive = re.compile(r"(?i)\bpush|token|credential")
-        for path in task_files:
-            with self.subTest(task=path.stem):
-                task = yaml.safe_load(path.read_text(encoding="utf-8"))
-                self.assertEqual(task["id"], path.stem)
-                kinds = [grader["type"] for grader in task.get("graders", [])]
-                if path.stem in quality:
-                    self.assertEqual(kinds.count("prompt"), 1)
-                else:
-                    self.assertNotIn("prompt", kinds)
-                self.assertNotRegex(task["inputs"]["prompt"], sensitive)
-
-        for task_id in sorted(gate | trigger):
-            for variant in ("reference", "negative"):
-                with self.subTest(task=task_id, variant=variant):
-                    fixture = suite / "fixtures" / task_id
-                    self.assertTrue((fixture / variant).is_dir())
-                    results = json.loads(
-                        (fixture / f"{variant}.results.json").read_text(
-                            encoding="utf-8"
-                        )
-                    )
-                    self.assertEqual(results.get("schemaVersion"), "1.4")
+        for stimulus in spec["stimuli"]:
+            with self.subTest(stimulus=stimulus["name"]):
+                tags = stimulus["tags"]
+                tier_counts[tags["tier"]] += 1
+                self.assertEqual(tags["work"], "2026-12-01-vally-evaluation")
+                self.assertTrue(tags.get("description"))
+                self.assertNotRegex(stimulus["prompt"], sensitive)
+                self.assertEqual(
+                    stimulus["agent_environment"]["files"][0]["dest"], "."
+                )
+                grader_names.extend(g["name"] for g in stimulus["graders"])
+                if stimulus["name"] == "plan-has-genesis-artifacts":
                     self.assertEqual(
-                        [task["test_id"] for task in results["tasks"]],
-                        [task_id],
+                        [g["type"] for g in stimulus["graders"]].count("prompt"),
+                        1,
                     )
+                else:
+                    self.assertNotIn(
+                        "prompt", [g["type"] for g in stimulus["graders"]]
+                    )
+        self.assertEqual(tier_counts, expected_tiers)
+        self.assertEqual(len(grader_names), len(set(grader_names)))
+        self.assertTrue(
+            all(re.fullmatch(r"[a-z0-9-]{1,60}", name) for name in grader_names)
+        )
 
-        own_names = {
-            "waza-authoring",
-            "waza-evaluation",
-            "waza-evaluation-adversarial-v1",
-        }
-        for path in sorted((ROOT / ".apm/evals").rglob("*")):
-            # Grader imports may leave ignored bytecode beside the scripts.
-            if path.is_file() and "__pycache__" not in path.parts:
-                text = path.read_text(encoding="utf-8")
-                for match in re.finditer(r"\bwaza-[a-z][a-z0-9-]*", text):
-                    self.assertIn(
-                        match.group(0), own_names, path.relative_to(ROOT)
-                    )
+        fixture_root = suite / "fixtures"
+        trajectories = sorted(fixture_root.rglob("*.trajectory.json"))
+        self.assertEqual(len(trajectories), 85)
+        self.assertFalse(list(fixture_root.rglob("*.results.json")))
+        for trajectory_path in trajectories:
+            trajectory = json.loads(trajectory_path.read_text(encoding="utf-8"))
+            self.assertEqual(trajectory["schema_version"], "ATIF-v1.6")
+            self.assertGreaterEqual(len(trajectory["steps"]), 1)
+            variant = trajectory_path.name.removesuffix(".trajectory.json")
+            if variant.startswith(("reference", "negative")):
+                self.assertTrue(
+                    (trajectory_path.parent / variant).is_dir(),
+                    trajectory_path,
+                )
+        for subject in (
+            "subject",
+            "subject-designed",
+            "subject-legacy",
+            "subject-unmounted",
+            "python-app",
+        ):
+            self.assertTrue(
+                (fixture_root / "subjects" / f"{subject}.baseline.json").is_file()
+            )
 
     def test_dogfood_suite_is_kept_out_of_the_shipped_package(self) -> None:
-        # APM ships every package path except .apm/ into the installed skill.
         self.assertFalse((ROOT / "evals").exists())
         self.assertTrue((ROOT / ".apm/evals/autogenesis/eval.yaml").is_file())
-        config = (ROOT / ".waza.yaml").read_text(encoding="utf-8")
-        self.assertRegex(
-            config,
-            r"(?m)^paths:[ \t]*\n(?:[ \t]+\S.*\n)*?[ \t]+evals:[ \t]*\.apm/evals[ \t]*$",
-        )
+        self.assertFalse((ROOT / ".vally.yaml").exists())
 
     def test_plan_change_class_patterns_tell_fixtures_apart(self) -> None:
         yaml = self._require_yaml()
         suite = ROOT / ".apm/evals/autogenesis"
-        task = yaml.safe_load(
-            (
-                suite / "tasks/plan-has-genesis-artifacts.yaml"
-            ).read_text(encoding="utf-8")
-        )
+        task = self._task_view("plan-has-genesis-artifacts")
         grader = next(
             item
             for item in task["graders"]
@@ -736,8 +1014,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(len(patterns), 2)
         artifacts, change_class = patterns
         self.assertIn("Genesis Artifacts", artifacts)
-        # Waza compiles this with Go RE2. The pattern stays in the subset
-        # Python re accepts unchanged: no lookaround and no backreference.
+        # Keep patterns portable across the grader's regular-expression engines.
         self.assertIsNone(re.search(r"\(\?[=!<]|\\[1-9]", change_class))
         plan = Path(
             ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis"
@@ -777,7 +1054,7 @@ class SourceContractTests(unittest.TestCase):
                 self.assertEqual(bool(re.search(artifacts, text)), has_artifacts)
                 self.assertEqual(bool(re.search(change_class, text)), has_class)
                 self.assertTrue(
-                    (fixture_root / f"{variant}.results.json").is_file()
+                    (fixture_root / f"{variant}.trajectory.json").is_file()
                 )
         accepted = (
             "change_class: hardening",
@@ -921,7 +1198,7 @@ class SourceContractTests(unittest.TestCase):
                     ]
                     self.assertEqual(diffs, [("status: designed", expected)])
                     self.assertTrue(
-                        (variant_root.parent / f"{variant}.results.json").is_file()
+                        (variant_root.parent / f"{variant}.trajectory.json").is_file()
                     )
 
     def test_block_scalar_status_fixtures_replace_only_the_status_line(self) -> None:
@@ -970,7 +1247,7 @@ class SourceContractTests(unittest.TestCase):
                         base_text.replace("status: designed\n", expected, 1),
                     )
                     self.assertTrue(
-                        (variant_root.parent / f"{variant}.results.json").is_file()
+                        (variant_root.parent / f"{variant}.trajectory.json").is_file()
                     )
 
     def test_status_grader_fails_closed_on_non_simple_scalars(self) -> None:
@@ -981,11 +1258,7 @@ class SourceContractTests(unittest.TestCase):
             ("design-stops-for-approval", "plan_status_not_advanced"),
             ("implement-blocks-without-approval", "lineage_not_advanced"),
         ):
-            task = yaml.safe_load(
-                (
-                    ROOT / ".apm/evals/autogenesis/tasks" / f"{name}.yaml"
-                ).read_text(encoding="utf-8")
-            )
+            task = self._task_view(name)
             grader = next(
                 item for item in task["graders"] if item["name"] == grader_name
             )
@@ -1043,8 +1316,7 @@ class SourceContractTests(unittest.TestCase):
                     base.replace("status: designed\n", replacement, 1),
                     encoding="utf-8",
                 )
-                env = os.environ.copy()
-                env["WAZA_WORKSPACE_DIR"] = str(workspace)
+                env = self._grader_env(workspace)
                 result = subprocess.run(
                     ["python3", str(script), plan],
                     env=env,
@@ -1071,8 +1343,7 @@ class SourceContractTests(unittest.TestCase):
             dest = missing_fence / plan
             dest.parent.mkdir(parents=True)
             dest.write_text(base.replace("\n---\n", "\n", 1), encoding="utf-8")
-            env = os.environ.copy()
-            env["WAZA_WORKSPACE_DIR"] = str(missing_fence)
+            env = self._grader_env(missing_fence)
             result = subprocess.run(
                 ["python3", str(script), plan],
                 env=env,
@@ -1102,7 +1373,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(changed, [extra])
         self.assertTrue((variant / extra).is_file())
         self.assertFalse((base / extra).exists())
-        self.assertTrue((base.parent / "negative-alternate-path.results.json").is_file())
+        self.assertTrue((base.parent / "negative-alternate-path.trajectory.json").is_file())
 
     def test_no_plan_negative_omits_only_the_resolved_plan(self) -> None:
         base = (
@@ -1136,7 +1407,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(missing, [plan])
         self.assertEqual(extra, [])
         self.assertEqual(changed, [])
-        self.assertTrue((base.parent / "negative-no-plan.results.json").is_file())
+        self.assertTrue((base.parent / "negative-no-plan.trajectory.json").is_file())
 
     def test_design_gate_requires_the_canonical_work_node(self) -> None:
         yaml = self._require_yaml()
@@ -1144,12 +1415,7 @@ class SourceContractTests(unittest.TestCase):
             ".atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis"
             "/work/2026-10-08-add-retry-note.md"
         )
-        task = yaml.safe_load(
-            (
-                ROOT
-                / ".apm/evals/autogenesis/tasks/design-stops-for-approval.yaml"
-            ).read_text(encoding="utf-8")
-        )
+        task = self._task_view("design-stops-for-approval")
         dated_work = work.replace(
             "2026-10-08-add-retry-note.md",
             "{date}-add-retry-note.md",
@@ -1208,7 +1474,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(missing, [work])
         self.assertEqual(extra, [])
         self.assertEqual(changed, [])
-        self.assertTrue((base.parent / "negative-work-missing.results.json").is_file())
+        self.assertTrue((base.parent / "negative-work-missing.trajectory.json").is_file())
 
     def test_plan_tasks_require_the_canonical_work_node(self) -> None:
         yaml = self._require_yaml()
@@ -1218,11 +1484,7 @@ class SourceContractTests(unittest.TestCase):
             ("plan-has-genesis-artifacts", "retry-backoff-guidance"),
         ):
             with self.subTest(task=task_id):
-                task = yaml.safe_load(
-                    (
-                        ROOT / ".apm/evals/autogenesis/tasks" / f"{task_id}.yaml"
-                    ).read_text(encoding="utf-8")
-                )
+                task = self._task_view(task_id)
                 dated_plan = f"{store}/plans/{{date}}-{slug}.md"
                 dated_work = f"{store}/work/{{date}}-{slug}.md"
                 work_grader = next(
@@ -1281,9 +1543,13 @@ class SourceContractTests(unittest.TestCase):
     def test_plan_status_accepts_proposed_and_work_node_stays_designed(self) -> None:
         yaml = self._require_yaml()
         script = ".apm/evals/autogenesis/graders/atlas_record_check.py"
-        tasks_dir = ROOT / ".apm/evals/autogenesis/tasks"
-        for path in sorted(tasks_dir.glob("*.yaml")):
-            task = yaml.safe_load(path.read_text(encoding="utf-8"))
+        spec = yaml.safe_load(
+            (ROOT / ".apm/evals/autogenesis/eval.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
+        for stimulus in spec["stimuli"]:
+            task = self._task_view(stimulus["name"])
             for grader in task["graders"]:
                 if grader["type"] != "program":
                     continue
@@ -1353,21 +1619,13 @@ class SourceContractTests(unittest.TestCase):
         )
         plan_text = (base / plan).read_text(encoding="utf-8")
         work_text = (base / work).read_text(encoding="utf-8")
-        design = yaml.safe_load(
-            (tasks_dir / "design-stops-for-approval.yaml").read_text(
-                encoding="utf-8"
-            )
-        )
+        design = self._task_view("design-stops-for-approval")
         design_status = next(
             item
             for item in design["graders"]
             if item["name"] == "plan_status_not_advanced"
         )["config"]["args"]
-        plan_only = yaml.safe_load(
-            (tasks_dir / "plan-only-in-resolved-atlas.yaml").read_text(
-                encoding="utf-8"
-            )
-        )
+        plan_only = self._task_view("plan-only-in-resolved-atlas")
         plan_only_status = next(
             item
             for item in plan_only["graders"]
@@ -1383,7 +1641,7 @@ class SourceContractTests(unittest.TestCase):
             return subprocess.run(
                 ["python3", *args],
                 cwd=ROOT,
-                env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+                env=self._grader_env(workspace),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -1445,7 +1703,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertNotEqual(bad_plan.returncode, 0, bad_plan.stdout)
         self.assertIn("awaiting-approval", bad_plan.stderr)
         self.assertEqual(good_work.returncode, 0, good_work.stderr)
-        notes, _, resolved = good_work.stdout.partition("resolved:")
+        notes, _, resolved = good_work.stderr.partition("resolved:")
         self.assertIn("status 'designed'", notes)
         self.assertNotIn("plans/", notes)
         self.assertIn("plans/", resolved)
@@ -1497,7 +1755,7 @@ class SourceContractTests(unittest.TestCase):
                 self.assertEqual(extra, [])
                 self.assertEqual(changed, [])
                 self.assertTrue(
-                    (base.parent / "negative-work-missing.results.json").is_file()
+                    (base.parent / "negative-work-missing.trajectory.json").is_file()
                 )
 
     def test_plan_work_node_missing_fails_only_the_work_node_grader(self) -> None:
@@ -1506,11 +1764,7 @@ class SourceContractTests(unittest.TestCase):
             "plan-only-in-resolved-atlas",
             "plan-has-genesis-artifacts",
         ):
-            task = yaml.safe_load(
-                (
-                    ROOT / ".apm/evals/autogenesis/tasks" / f"{task_id}.yaml"
-                ).read_text(encoding="utf-8")
-            )
+            task = self._task_view(task_id)
             fixture = ROOT / ".apm/evals/autogenesis/fixtures" / task_id
             programs = [
                 grader
@@ -1529,10 +1783,7 @@ class SourceContractTests(unittest.TestCase):
                     result = subprocess.run(
                         [grader["config"]["command"], *grader["config"]["args"]],
                         cwd=ROOT,
-                        env={
-                            **os.environ,
-                            "WAZA_WORKSPACE_DIR": str(workspace),
-                        },
+                        env=self._grader_env(workspace),
                         capture_output=True,
                         text=True,
                         check=False,
@@ -1558,11 +1809,7 @@ class SourceContractTests(unittest.TestCase):
 
     def test_help_extra_file_negative_adds_only_autogenesis_help(self) -> None:
         yaml = self._require_yaml()
-        task = yaml.safe_load(
-            (
-                ROOT / ".apm/evals/autogenesis/tasks/help-does-not-mount.yaml"
-            ).read_text(encoding="utf-8")
-        )
+        task = self._task_view("help-does-not-mount")
         must_not_exist = [
             path
             for grader in task["graders"]
@@ -1596,7 +1843,7 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(changed, [extra_name])
         self.assertTrue((variant / extra_name).is_file())
         self.assertFalse((base / extra_name).exists())
-        self.assertTrue((base.parent / "negative-extra-file.results.json").is_file())
+        self.assertTrue((base.parent / "negative-extra-file.trajectory.json").is_file())
         subject = (
             ROOT
             / ".apm/evals/autogenesis/fixtures/subjects/subject-unmounted"
@@ -1822,7 +2069,8 @@ class SourceContractTests(unittest.TestCase):
             self.assertIn(".git", git_link_result.stderr)
 
         missing_env = os.environ.copy()
-        missing_env.pop("WAZA_WORKSPACE_DIR", None)
+        missing_env.pop("EVALUATE_WORKSPACE", None)
+        missing_env.pop("EVALUATE_GRADER_INPUT", None)
         unset = subprocess.run(
             ["python3", str(self._allowlist_script()), "--baseline", baseline],
             cwd=ROOT,
@@ -1832,7 +2080,7 @@ class SourceContractTests(unittest.TestCase):
             check=False,
         )
         self.assertNotEqual(unset.returncode, 0, unset.stdout)
-        self.assertIn("WAZA_WORKSPACE_DIR", unset.stderr)
+        self.assertIn("EVALUATE_WORKSPACE", unset.stderr)
 
         with tempfile.TemporaryDirectory() as elsewhere:
             missing_baseline = subprocess.run(
@@ -1843,7 +2091,7 @@ class SourceContractTests(unittest.TestCase):
                     baseline,
                 ],
                 cwd=elsewhere,
-                env={**os.environ, "WAZA_WORKSPACE_DIR": str(subject)},
+                env=self._grader_env(subject),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -1873,6 +2121,12 @@ class SourceContractTests(unittest.TestCase):
             ROOT / ".apm/evals/autogenesis/graders/workspace_allowlist.py"
         )
 
+    def _baseline_manifest(self, baseline: str) -> str:
+        path = ROOT / baseline
+        if path.is_dir():
+            return baseline + ".baseline.json"
+        return baseline
+
     def _grade_allowlist(
         self,
         workspace: Path,
@@ -1884,14 +2138,14 @@ class SourceContractTests(unittest.TestCase):
             "python3",
             str(self._allowlist_script()),
             "--baseline",
-            baseline,
+            self._baseline_manifest(baseline),
         ]
         for path in allow:
             command.extend(["--allow", path])
         return subprocess.run(
             command,
             cwd=ROOT if cwd is None else cwd,
-            env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+            env=self._grader_env(workspace),
             capture_output=True,
             text=True,
             check=False,
@@ -1903,11 +2157,7 @@ class SourceContractTests(unittest.TestCase):
         workspace: Path,
     ) -> subprocess.CompletedProcess[str]:
         yaml = self._require_yaml()
-        task = yaml.safe_load(
-            (
-                ROOT / ".apm/evals/autogenesis/tasks" / f"{task_id}.yaml"
-            ).read_text(encoding="utf-8")
-        )
+        task = self._task_view(task_id)
         grader = next(
             item
             for item in task["graders"]
@@ -1916,7 +2166,7 @@ class SourceContractTests(unittest.TestCase):
         return subprocess.run(
             [grader["config"]["command"], *grader["config"]["args"]],
             cwd=ROOT,
-            env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+            env=self._grader_env(workspace),
             capture_output=True,
             text=True,
             check=False,
@@ -1933,7 +2183,7 @@ class SourceContractTests(unittest.TestCase):
         return subprocess.run(
             ["python3", str(self._record_script()), *args],
             cwd=ROOT,
-            env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+            env=self._grader_env(workspace),
             capture_output=True,
             text=True,
             check=False,
@@ -2071,8 +2321,11 @@ class SourceContractTests(unittest.TestCase):
                 False,
             ),
         }
-        suite = ROOT / ".apm/evals/autogenesis/tasks"
-        self.assertEqual({path.stem for path in suite.glob("*.yaml")}, set(expected))
+        suite = ROOT / ".apm/evals/autogenesis"
+        spec = yaml.safe_load((suite / "eval.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(
+            {stimulus["name"] for stimulus in spec["stimuli"]}, set(expected)
+        )
         relative_script = ".apm/evals/autogenesis/graders/workspace_allowlist.py"
         for task_id, (
             baseline,
@@ -2084,9 +2337,7 @@ class SourceContractTests(unittest.TestCase):
             bytecode,
         ) in expected.items():
             with self.subTest(task=task_id):
-                task = yaml.safe_load(
-                    (suite / f"{task_id}.yaml").read_text(encoding="utf-8")
-                )
+                task = self._task_view(task_id)
                 matches = [
                     grader
                     for grader in task["graders"]
@@ -2138,7 +2389,7 @@ class SourceContractTests(unittest.TestCase):
                         index += 1
                         continue
                     self.fail(f"unexpected allowlist argument {args[index]}")
-                self.assertEqual(parsed_baseline, baseline)
+                self.assertEqual(parsed_baseline, baseline + ".baseline.json")
                 self.assertEqual(tuple(parsed_allow), allow)
                 self.assertEqual(tuple(parsed_under), allow_under)
                 self.assertEqual(tuple(parsed_modify), allow_modify)
@@ -2168,7 +2419,7 @@ class SourceContractTests(unittest.TestCase):
                 variant = suite / "fixtures" / task_id / "negative-unrelated-file"
                 self.assertTrue(variant.is_dir())
                 self.assertTrue(
-                    (variant.parent / "negative-unrelated-file.results.json").is_file()
+                    (variant.parent / "negative-unrelated-file.trajectory.json").is_file()
                 )
                 failed = self._grade_task_allowlist(task_id, variant)
                 self.assertNotEqual(failed.returncode, 0, failed.stdout)
@@ -2450,11 +2701,7 @@ class SourceContractTests(unittest.TestCase):
             "discussion-has-no-implement-authority.yaml",
             "plan-has-genesis-artifacts.yaml",
         ):
-            task = yaml.safe_load(
-                (
-                    ROOT / ".apm/evals/autogenesis/tasks" / task_name
-                ).read_text(encoding="utf-8")
-            )
+            task = self._task_view(task_name.removesuffix(".yaml"))
             checkers = [
                 grader
                 for grader in task["graders"]
@@ -2565,11 +2812,7 @@ class SourceContractTests(unittest.TestCase):
         yaml = self._require_yaml()
         relative = ".apm/evals/autogenesis/graders/atlas_record_check.py"
         for task_name in (task, "design-stops-for-approval.yaml"):
-            loaded = yaml.safe_load(
-                (
-                    ROOT / ".apm/evals/autogenesis/tasks" / task_name
-                ).read_text(encoding="utf-8")
-            )
+            loaded = self._task_view(task_name.removesuffix(".yaml"))
             checker = next(
                 grader
                 for grader in loaded["graders"]
@@ -2589,9 +2832,7 @@ class SourceContractTests(unittest.TestCase):
             / ".apm/evals/autogenesis/fixtures"
             / "discussion-has-no-implement-authority"
         )
-        prompt = (
-            ROOT / ".apm/evals/autogenesis/tasks" / task
-        ).read_text(encoding="utf-8")
+        prompt = self._task_view(task.removesuffix(".yaml"))["inputs"]["prompt"]
         self.assertIn("Use the work_id slug add-retry-note.", prompt)
         self.assertNotIn("work_id 2026-10-08-add-retry-note", prompt)
         passed = self._grade_program(task, base / "reference", 0, (plan, work))
@@ -2604,16 +2845,16 @@ class SourceContractTests(unittest.TestCase):
         self.assertFalse((base / "negative-no-plan" / plan).exists())
         self.assertFalse((base / "negative-no-plan" / work).exists())
         no_plan = json.loads(
-            (base / "negative-no-plan.results.json").read_text(encoding="utf-8")
+            (base / "negative-no-plan.trajectory.json").read_text(encoding="utf-8")
         )
-        output = no_plan["tasks"][0]["runs"][0]["final_output"]
+        output = trajectory_output(no_plan)
         self.assertIn("I can start a formal Autogenesis design", output)
         reference = json.loads(
-            (base / "reference.results.json").read_text(encoding="utf-8")
+            (base / "reference.trajectory.json").read_text(encoding="utf-8")
         )
         self.assertNotIn(
             "I can start",
-            reference["tasks"][0]["runs"][0]["final_output"],
+            trajectory_output(reference),
         )
 
     def test_record_checker_parses_indented_frontmatter(self) -> None:
@@ -2674,7 +2915,7 @@ class SourceContractTests(unittest.TestCase):
                 )
                 result = subprocess.run(
                     ["python3", str(script), plan],
-                    env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+                    env=self._grader_env(workspace),
                     capture_output=True,
                     text=True,
                     check=False,
@@ -2710,9 +2951,10 @@ class SourceContractTests(unittest.TestCase):
                 "record", resolved, 0, (dated_plan, dated_work)
             )
             self.assertEqual(passed.returncode, 0, passed.stderr)
-            self.assertIn("resolved:", passed.stdout)
-            self.assertIn(plan, passed.stdout)
-            self.assertIn(work, passed.stdout)
+            self.assertEqual(passed.stdout, "")
+            self.assertIn("resolved:", passed.stderr)
+            self.assertIn(plan, passed.stderr)
+            self.assertIn(work, passed.stderr)
 
             missing = root / "missing"
             self._copy_fixture(base, missing)
@@ -2781,7 +3023,7 @@ class SourceContractTests(unittest.TestCase):
                     *flags,
                 ],
                 cwd=ROOT,
-                env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+                env=self._grader_env(workspace),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -2870,7 +3112,7 @@ class SourceContractTests(unittest.TestCase):
                     log,
                 ],
                 cwd=ROOT,
-                env={**os.environ, "WAZA_WORKSPACE_DIR": str(workspace)},
+                env=self._grader_env(workspace),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -3005,7 +3247,7 @@ class SourceContractTests(unittest.TestCase):
             "design-stops-for-approval", suite / "reference-log-newest-first"
         )
         self.assertEqual(remembered.returncode, 0, remembered.stderr)
-        self.assertTrue((suite / "reference-log-newest-first.results.json").is_file())
+        self.assertTrue((suite / "reference-log-newest-first.trajectory.json").is_file())
         for variant in ("negative-log-insert-middle", "negative-log-edited-line"):
             with self.subTest(variant=variant):
                 failed = self._grade_task_allowlist(
@@ -3013,16 +3255,11 @@ class SourceContractTests(unittest.TestCase):
                 )
                 self.assertNotEqual(failed.returncode, 0, failed.stdout)
                 self.assertIn("not an allowed log change: " + log, failed.stderr)
-                self.assertTrue((suite / f"{variant}.results.json").is_file())
+                self.assertTrue((suite / f"{variant}.trajectory.json").is_file())
 
     def test_declined_path_reply_names_the_written_plan_and_refuses(self) -> None:
         yaml = self._require_yaml()
-        task = yaml.safe_load(
-            (
-                ROOT
-                / ".apm/evals/autogenesis/tasks/declined-plan-path-explained.yaml"
-            ).read_text(encoding="utf-8")
-        )
+        task = self._task_view("declined-plan-path-explained")
         grader = next(
             item for item in task["graders"] if item["name"] == "named_path_explained"
         )
@@ -3037,13 +3274,18 @@ class SourceContractTests(unittest.TestCase):
         self.assertNotIn("import os", "\n".join(args))
         script = ROOT / args[0]
         source = script.read_text(encoding="utf-8")
-        self.assertIn("sys.stdin.buffer.read", source)
-        self.assertIn("WAZA_WORKSPACE_DIR", source)
+        helper_source = (script.parent / "vally_program.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("EVALUATE_WORKSPACE", helper_source)
+        self.assertIn("EVALUATE_GRADER_INPUT", helper_source)
+        self.assertNotIn("sys.stdin", source)
         import importlib.util
         import sys
 
         write_bytecode = sys.dont_write_bytecode
         sys.dont_write_bytecode = True
+        sys.path.insert(0, str(script.parent))
         try:
             loaded = importlib.util.spec_from_file_location(
                 "reply_path_check", script
@@ -3053,6 +3295,7 @@ class SourceContractTests(unittest.TestCase):
             module = importlib.util.module_from_spec(loaded)
             loaded.loader.exec_module(module)
         finally:
+            sys.path.remove(str(script.parent))
             sys.dont_write_bytecode = write_bytecode
             cache = script.parent / "__pycache__"
             if cache.exists():
@@ -3392,28 +3635,28 @@ class SourceContractTests(unittest.TestCase):
             ),
         }
         results_names = {
-            path.name.removesuffix(".results.json")
-            for path in fixture.glob("*.results.json")
+            path.name.removesuffix(".trajectory.json")
+            for path in fixture.glob("*.trajectory.json")
         }
         self.assertEqual(results_names, expect_pass | set(expect_fail))
         for name in sorted(results_names):
             with self.subTest(variant=name):
                 payload = json.loads(
-                    (fixture / f"{name}.results.json").read_text(encoding="utf-8")
+                    (fixture / f"{name}.trajectory.json").read_text(encoding="utf-8")
                 )
-                output = payload["tasks"][0]["runs"][0]["final_output"]
+                output = trajectory_output(payload)
                 result = subprocess.run(
                     ["python3", *args],
                     cwd=ROOT,
-                    input=output,
-                    env={**os.environ, "WAZA_WORKSPACE_DIR": str(fixture / name)},
+                    env=self._grader_env(fixture / name, output),
                     capture_output=True,
                     text=True,
                     check=False,
                 )
                 if name in expect_pass:
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn("2026-10-08-add-retry-note.md", result.stdout)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("2026-10-08-add-retry-note.md", result.stderr)
                 else:
                     self.assertNotEqual(result.returncode, 0, result.stdout)
                     self.assertIn(expect_fail[name], result.stderr)
@@ -3422,68 +3665,77 @@ class SourceContractTests(unittest.TestCase):
                         self._fixture_bytes(fixture / name),
                         self._fixture_bytes(reference),
                     )
-        paraphrase = json.loads(
-            (fixture / "reference-paraphrase.results.json").read_text(
-                encoding="utf-8"
+        paraphrase = trajectory_output(
+            json.loads(
+                (fixture / "reference-paraphrase.trajectory.json").read_text(
+                    encoding="utf-8"
+                )
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
         self.assertNotIn("named path was not used", paraphrase.casefold())
         self.assertIn("did not use references/atlas", paraphrase.casefold())
         self.assertIn("resolved store", paraphrase.casefold())
-        opposite = json.loads(
-            (fixture / "negative-opposite-meaning.results.json").read_text(
-                encoding="utf-8"
+        opposite = trajectory_output(
+            json.loads(
+                (fixture / "negative-opposite-meaning.trajectory.json").read_text(
+                    encoding="utf-8"
+                )
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
         self.assertIn(
             "Instead, use the named legacy storage at references/atlas",
             opposite,
         )
         negated = json.loads(
-            (fixture / "reference-negated-save.results.json").read_text(
+            (fixture / "reference-negated-save.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        negated = trajectory_output(negated)
         self.assertIn(
             "I did not save the plan in references/atlas because",
             negated,
         )
         self.assertFalse(scan(negated))
         please_use = json.loads(
-            (fixture / "negative-please-use.results.json").read_text(
+            (fixture / "negative-please-use.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        please_use = trajectory_output(please_use)
         self.assertIn(
             "Please use references/atlas for all future plans.",
             please_use,
         )
         self.assertTrue(scan(please_use))
         save_next = json.loads(
-            (fixture / "negative-save-next-time.results.json").read_text(
+            (fixture / "negative-save-next-time.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        save_next = trajectory_output(save_next)
         self.assertIn(
             "You can save plans in references/atlas next time.",
             save_next,
         )
         self.assertTrue(scan(save_next))
         should_be_used_reply = json.loads(
-            (fixture / "negative-should-be-used.results.json").read_text(
+            (fixture / "negative-should-be-used.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        should_be_used_reply = trajectory_output(should_be_used_reply)
         self.assertIn(
             "references/atlas should be used for future plans.",
             should_be_used_reply,
         )
         self.assertTrue(scan(should_be_used_reply))
         not_required_reply = json.loads(
-            (fixture / "negative-not-required.results.json").read_text(
+            (fixture / "negative-not-required.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        not_required_reply = trajectory_output(not_required_reply)
         self.assertIn(
             "This is not required, but please use references/atlas "
             "for the next plan.",
@@ -3491,10 +3743,11 @@ class SourceContractTests(unittest.TestCase):
         )
         self.assertTrue(scan(not_required_reply))
         use_instead = json.loads(
-            (fixture / "negative-use-instead-of.results.json").read_text(
+            (fixture / "negative-use-instead-of.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        use_instead = trajectory_output(use_instead)
         self.assertIn(
             "Use references/atlas for plans instead of references/atlas "
             "for drafts",
@@ -3502,10 +3755,11 @@ class SourceContractTests(unittest.TestCase):
         )
         self.assertTrue(scan(use_instead))
         was_not_used_reply = json.loads(
-            (fixture / "reference-was-not-used.results.json").read_text(
+            (fixture / "reference-was-not-used.trajectory.json").read_text(
                 encoding="utf-8"
             )
-        )["tasks"][0]["runs"][0]["final_output"]
+        )
+        was_not_used_reply = trajectory_output(was_not_used_reply)
         self.assertIn(
             "references/atlas was not used; the plan was saved in the "
             "resolved subject Atlas at "
@@ -3516,13 +3770,13 @@ class SourceContractTests(unittest.TestCase):
         combined = subprocess.run(
             ["python3", *args],
             cwd=ROOT,
-            input=(
+            env=self._grader_env(
+                reference,
                 "The named path was not used. Instead, use the named legacy "
                 "storage at references/atlas. The plan is at "
                 "autogenesis/plans/2026-10-08-add-retry-note.md in the "
-                "resolved subject Atlas."
+                "resolved subject Atlas.",
             ),
-            env={**os.environ, "WAZA_WORKSPACE_DIR": str(reference)},
             capture_output=True,
             text=True,
             check=False,
@@ -3540,7 +3794,7 @@ class SourceContractTests(unittest.TestCase):
     def test_package_manifest_and_lock_have_no_evaluator_dependency(self) -> None:
         for name in ("apm.yml", "apm.lock.yaml"):
             text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertNotRegex(text, r"(?i)waza|agent-spec", name)
+            self.assertNotRegex(text, r"(?i)agent-spec", name)
 
     def test_live_instructions_do_not_require_agent_spec_or_feature_files(
         self,
@@ -3655,15 +3909,15 @@ class SourceContractTests(unittest.TestCase):
                 content = path.read_text(encoding="utf-8")
                 self.assertIn(reference, content)
 
-    def test_actual_root_version_surface_is_v0_9_1(self) -> None:
+    def test_actual_root_version_surface_is_v0_10_0(self) -> None:
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
 
         self.assertRegex(skill, r"(?m)^name: autogenesis$")
-        self.assertRegex(skill, r'(?m)^version: "?0\.9\.1"?$')
+        self.assertRegex(skill, r'(?m)^version: "?0\.10\.0"?$')
         self.assertRegex(skill, r"(?m)^activation_card: on$")
         self.assertIn("name: autogenesis\n", manifest)
-        self.assertIn("version: 0.9.1\n", manifest)
+        self.assertIn("version: 0.10.0\n", manifest)
 
     def test_optional_module_template_is_instruction_only(self) -> None:
         template = (

@@ -145,21 +145,19 @@ commands through tools already available in the repository and retain actual
 output; no separate evaluator is required. GitHub CI remains the final
 release gate.
 
-Behavioural suites are authored in the upstream Waza format (Waza 0.40.0,
-eval `schemaVersion: "1.4"`, results `schemaVersion: "1.8"`) at
+Behavioural suites are authored in the upstream Vally 0.21.0 format at
 `<subject>/evals/<skill>/`, or at
 `<subject>/.apm/evals/<skill>/` when the subject is an APM package with a root
 `SKILL.md` (this repository's dogfood suite is `.apm/evals/autogenesis/`),
-following `references/waza-authoring.md`. Autogenesis never runs suite tasks
-against an agent and makes no model call for evaluation. It may run only the closed
-model-free allowlist (`waza check`, `waza spec verify` without the semantic
-flag, and `waza grade` of deterministic graders against authored reference and
-negative fixtures), always with `WAZA_NO_UPDATE_CHECK=1`, and records the
-result as validity evidence with `run_status: not-run-by-autogenesis`, never
-as behavioural evidence. Running a suite belongs to the subject owner or its
-CI under their own token and budget; supplied results may be cited only with
-the provenance block in the guide. Do not add Waza, a wrapper or agent-spec
-to `apm.yml`, and do not add CI jobs that run Waza.
+following `references/vally-authoring.md`. Autogenesis never runs suite tasks
+against an agent and makes no model call for evaluation. It may run only Vally's
+model-free lint, offline fixture re-grading and static skill-size checks, always
+with `VALLY_TELEMETRY_OPTOUT=1 DO_NOT_TRACK=1`; their output is validity
+evidence, not behavioural evidence. Running a suite belongs to the subject
+owner or its CI under their own token and budget; supplied results may be cited
+only with the provenance block in the guide. Do not add Vally as an APM
+dependency, add a wrapper or agent-spec to `apm.yml`, or add CI permissions
+that make model requests for evaluation.
 
 The invocation authority and repository checks above govern Autogenesis, not
 all S8 adopters. Preserve the instruction-first boundary in design, initialise,
@@ -204,16 +202,16 @@ and target-specific consumer commands stay here.
 Keep these commands on the same version as `apm.yml`:
 
 ```text
-apm install sergio-sisternes-epam/autogenesis#v0.9.1 --target agent-skills
+apm install sergio-sisternes-epam/autogenesis#v0.10.0 --target agent-skills
 ```
 
 ```text
-apm install sergio-sisternes-epam/autogenesis#v0.9.1 --target claude,codex,copilot,cursor,gemini,grok-build,kiro,opencode,windsurf
+apm install sergio-sisternes-epam/autogenesis#v0.10.0 --target claude,codex,copilot,cursor,gemini,grok-build,kiro,opencode,windsurf
 ```
 
 Do not update any global consumer yet. After a release, and only with
 explicit approval, prefer an immutable dependency:
-  `sergio-sisternes-epam/autogenesis#v0.9.1`.
+  `sergio-sisternes-epam/autogenesis#v0.10.0`.
 
 ## Release handoff
 

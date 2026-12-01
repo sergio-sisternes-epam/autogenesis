@@ -59,8 +59,8 @@ or mismatched value.
    - For a check that cannot run, record an exact deferral reason; never infer
      success from a scenario file or prose.
    Do not require, install or invoke a separate evaluator.
-   When the approved plan has a `## Behavioural evaluation (Waza)` section,
-   load `<skill_root>/references/waza-authoring.md`. Task drafts are not
+   When the approved plan has a `## Behavioural evaluation (Vally)` section,
+   load `<skill_root>/references/vally-authoring.md`. Task drafts are not
    approval to add suite files.
    - If the section is `deferred:<reason>`, preserve that reason in lineage
      and do not author suite files or convert counters.
@@ -74,16 +74,17 @@ or mismatched value.
      scope and must not add a task the approved drafts did not include.
    - When suite files were authored under that scope, run only the allowlisted
      model-free validity checks V1-V3 from the guide, each with
-     `WAZA_NO_UPDATE_CHECK=1` and Waza 0.40.0. Never run suite tasks against
-     an agent and never make a model call for evaluation.
-   - Record the `waza_suite` block with its `validity` sub-block (command, Waza
+     `VALLY_TELEMETRY_OPTOUT=1 DO_NOT_TRACK=1` and Vally 0.21.0. Never run
+     `vally eval` or `vally experiment`, supply a judge model, enable OTLP,
+     run suite tasks against an agent or make a model call for evaluation.
+   - Record the `vally_suite` block with its `validity` sub-block (command, Vally
      version, exit code, coverage, grader-fixture counts, `left_to_runner`)
      and `run_status: not-run-by-autogenesis`. The authored suite and the
      validity block are not behavioural evidence.
    - A failing reference or a passing negative makes the suite invalid and
      keeps implementation incomplete until the grader or fixture is fixed and
      `suite_version` is bumped with a reason.
-   - Without Waza 0.40.0, record `validity: deferred: waza 0.40.0 unavailable`
+   - Without Vally 0.21.0, record `validity: deferred: vally 0.21.0 unavailable`
      plus repository-native structural checks; do not install another version
      or fall back to a model.
    - Running belongs to the subject owner. Cite owner-supplied results only in
@@ -100,7 +101,7 @@ or mismatched value.
    checks. Waive a red smoke **only if that counter is out of this change’s
    scope**; the reason must **name the counter**. New behavior or an approved
    smoke-set change requires a **new file + version bump**; keep the previous
-   file as history. Do not turn behavioural counters into Waza gate tasks
+   file as history. Do not turn behavioural counters into Vally gate tasks
    unless the approved plan's suite-file scope includes that conversion.
    Inside that scope it is optional: tag any included task `adversarial`,
    `<capability>-adversarial-vN` and the smoke id. A `deferred:<reason>`
@@ -130,7 +131,7 @@ Enter · Change (**G4**, **G5**) · Exit (**G6**, **G8** via Atlas).
 Frontmatter must include: `work_id`, `implements` (same id), `closes` (ids
 closed), and `plan_path`. Optional: `external_ref` (opaque tracker link/key).
 Record evaluation status and evidence in the body rather than binding lineage
-to a particular evaluator: the deterministic block, the `waza_suite` block
+to a particular evaluator: the deterministic block, the `vally_suite` block
 with `eval_suite_ref`, `behavioural_status` and
 `run_status: not-run-by-autogenesis`, and, only when an owner supplied
 results, the optional `supplied_results` citation.
@@ -138,5 +139,5 @@ results, the optional `supplied_results` citation.
 ## Outputs
 
 Changed files · version identity · `eval_suite_ref` and `behavioural_status`
-(with `evidence.waza_suite`, plus `evidence.supplied_results` only when
+(with `evidence.vally_suite`, plus `evidence.supplied_results` only when
 cited) · remember/ingest (or defer) · receipt

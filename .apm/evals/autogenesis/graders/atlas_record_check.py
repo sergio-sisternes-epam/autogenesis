@@ -33,7 +33,7 @@ line, a continuation before the first key, a column-0 sequence item after an
 inline value, and an unterminated frontmatter fail closed.
 
 program_grader.go does not set the child working directory and does not
-rewrite arguments. python3 resolves this script from the Waza process
+rewrite arguments. python3 resolves this script from the evaluation process
 working directory. Relative paths in the task files match the run layout
 in the suite README.
 """
@@ -44,6 +44,8 @@ import re
 import stat
 import sys
 from pathlib import Path
+
+from vally_program import grader_context
 
 
 USAGE = (
@@ -435,15 +437,12 @@ def expected_phrase(expected):
     return "expected one of " + ", ".join(repr(item) for item in expected)
 
 
-def main():
-    workspace = os.environ.get("WAZA_WORKSPACE_DIR", "")
-    if not workspace:
-        fail("WAZA_WORKSPACE_DIR is not set")
+def main(workspace, argv):
     root = Path(workspace)
     root_info = lstat_component(root, "workspace")
     if root_info is None or stat.S_ISLNK(root_info.st_mode) or not stat.S_ISDIR(root_info.st_mode):
         fail("workspace is not a directory")
-    paths, exists_only, statuses, status_for, must_match = parse_args(sys.argv[1:])
+    paths, exists_only, statuses, status_for, must_match = parse_args(argv)
     resolved = []
     dates = []
     problems = []
@@ -494,9 +493,10 @@ def main():
     if problems:
         fail("; ".join(problems))
     if notes:
-        print("; ".join(notes))
-    print("resolved: " + " ".join(child for _, child in resolved))
+        print("; ".join(notes), file=sys.stderr)
+    print("resolved: " + " ".join(child for _, child in resolved), file=sys.stderr)
 
 
 if __name__ == "__main__":
-    main()
+    with grader_context() as (workspace, _output, args):
+        main(workspace, args)

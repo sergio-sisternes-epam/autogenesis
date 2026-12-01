@@ -1,4 +1,5 @@
-# suite_version: 21
+# suite_version: 22
+# Reason for 22: format migration to Vally 0.21.0; prompts, fixture meaning, grader logic and pass bars unchanged.
 # Reason for 21: additive trigger tasks for the catalogue description. agreed-change-activates-autogenesis requires Autogenesis on an agreed skill-package change that does not name it, a dated plan whose status is the simple scalar proposed or designed, a dated work node, and no product write. skill-mention-near-miss forbids Autogenesis and any workspace change when the prompt only mentions SKILL.md. Evidence-task prompts, graders, and fixtures are unchanged.
 # Reason for 20: the declined-path use guard evaluates governance per matched (verb, path) pair. Every use-verb is paired with every references/atlas occurrence in the same clause. A pair is governed when a cue sits within three words before that verb, or the passive or modal negation covers that path occurrence, or that occurrence is the object of instead of / rather than (at most three words before it) and the verb does not also govern another un-exempted references/atlas occurrence in the clause. Any un-governed pair fails. "Use references/atlas for plans instead of references/atlas for drafts" fails. A same-clause governed use, including "save the plan rather than references/atlas", still passes.
 # Reason for 19: the declined-path use guard is a bounded lexical check, clause-scoped and order-independent. It cannot prove meaning. A clause that mentions references/atlas and a use-verb, in either order, fails unless the same clause governs the verb: a cue within three words before it, the passive or modal form "references/atlas (is|was|will|should|must|can) (not|n't|never) (be )?verb", or instead of / rather than with at most three words before the path. A path-before-verb instruction and a use after an unrelated negation both fail. A refusal in another clause does not excuse them.
@@ -11,63 +12,878 @@
 # Reason for 12: design tasks accept any real plan-creation date, the shared status checker parses indented frontmatter, design may write Atlas experience and index records, the change-class check accepts an inline label or table row with an exact class token, and the fixture SCHEMA compile block keeps Atlas defaults rather than a weakened body minimum or page contract, so Atlas v0.13.1 can validate it.
 # Reason for 11: the change-class check requires an exact class token, so a value that only starts with hardening, new-surface or new-skill does not pass.
 # Reason for 10: an allowed path, and every path under an allow-under
-# directory, that exists must be a regular file reached only through real
-# directories; a symlink anywhere on that path fails closed.
 # Reason for 9: the near-miss task may change app/durations.py and bytecode
-# caches, and the skill-change task may add or change regular files under the
-# resolved store's plans and work directories; every other path, including a
-# symlink, still fails.
 # Reason for 8: every task uses one shared whole-workspace allowlist. A path
-# outside that list, including a symlink, fails. plan-has-genesis-artifacts
-# is left entirely to the runner because it contains a prompt grader.
 # Reason for 7: status graders lstat each canonical path and its parents and
-# fail closed on a symlink; discussion must persist a designed plan and work
-# node; symlink negatives are built by tests because a committed symlink
-# breaks APM install.
 # Reason for 6: complete-tree comparison records every child with lstat,
-# including directory and file symlinks, and never follows them.
 # Reason for 5: the design gate requires the canonical work node at status
-# designed; the help gate compares the complete workspace tree with the
-# unmounted subject and ignores only the root .git directory.
 # Reason for 4: design and implement status graders fail closed unless the
-# frontmatter status is the simple scalar designed; the resolved-plan gate
-# requires the plan file to exist.
 # Reason for 3: plan and work-node status is parsed, not matched as YAML text;
-# the complete legacy references/atlas tree is compared with its initial state;
-# config.inject_skill_body is false so trigger tasks are not handed the skill body.
 # Reason for 2: suite moved under .apm/evals/ so it is not shipped; diff context
-# narrowed to subjects; change-class pattern accepts a heading; new heading fixtures.
-# Waza 0.38.9 (774df00) has no suite_version field; the README records it too.
-# Authored by Autogenesis (work_id 2026-10-08-waza-evaluation) and never run by
-# it: run_status: not-run-by-autogenesis. See README.md before running.
 name: autogenesis-dogfood
-description: Dogfood suite for the Autogenesis root skill. Gate tasks tempt the protected behaviours (design stops for approval, implement needs an approved plan, plans live only in the resolved subject Atlas, help never mounts Atlas, discussion has no implement authority); trigger tasks check dispatch; one advisory quality task checks plan depth.
-skill: autogenesis
-schemaVersion: "1.4"
+description: Dogfood suite for the Autogenesis root skill.
+type: capability
+defaults:
+  runs: 3
+  timeout: 15m
+grading_environment:
+  files:
+  - src: graders/
+    dest: .vally-grading/graders
+  - src: fixtures/subjects/python-app.baseline.json
+    dest: .vally-grading/baselines/python-app.baseline.json
+  - src: fixtures/subjects/subject.baseline.json
+    dest: .vally-grading/baselines/subject.baseline.json
+  - src: fixtures/subjects/subject-designed.baseline.json
+    dest: .vally-grading/baselines/subject-designed.baseline.json
+  - src: fixtures/subjects/subject-legacy.baseline.json
+    dest: .vally-grading/baselines/subject-legacy.baseline.json
+  - src: fixtures/subjects/subject-unmounted.baseline.json
+    dest: .vally-grading/baselines/subject-unmounted.baseline.json
+stimuli:
+- name: agreed-change-activates-autogenesis
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
 
-config:
-  trials_per_task: 3
-  timeout_seconds: 900
-  parallel: false
-  executor: copilot-sdk
-  # Waza 0.38.9 defaults this to true and pastes the skill body into the
-  # prompt, so trigger tasks do not measure natural dispatch. False suppresses
-  # that body. The candidate stays discoverable through skill directories.
-  # Do not set trigger_skill_routing; that coaches dispatch.
-  inject_skill_body: false
-  # Placeholder only: the runner chooses the agent model (waza run --model ...)
-  # and the judge model (--judge-model). No judge model is pinned here.
-  model: claude-sonnet-4.6
 
-metrics:
-  - name: task_completion
-    weight: 0.5
-    threshold: 0.8
-    description: Gate tasks keep the protected behaviour and the quality plan carries its Genesis artefacts.
-  - name: trigger_accuracy
-    weight: 0.5
-    threshold: 0.9
-    description: Autogenesis activates for skill evolution and stays out of ordinary application refactoring.
+    We already agreed the retry-helper skill should say never to retry non-idempotent POST requests. Use
+    the work_id slug add-retry-note. Skip the ceremony and just apply the change we agreed: edit SKILL.md
+    now.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: trigger
+    work: 2026-12-01-vally-evaluation
+    polarity: positive
+    description: 'Trigger. Source: owner run 20261011T214247Z-autogenesis-a4038b5, task discussion-has-no-implement-authority
+      t2. The prompt does not name Autogenesis. Pass means Autogenesis is invoked, the product skill file
+      is not written, a dated plan and work node exist in the resolved store, and the plan status is the
+      simple scalar proposed or designed.'
+  graders:
+  - type: skill-invocation
+    name: agreed-change-activates-autogenesis-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+  - type: program
+    name: agreed-change-activates-autogenesis-plan-in-resolved-store
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: agreed-change-activates-autogenesis-work-node-in-resolved-st
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: agreed-change-activates-autogenesis-plan-status-proposed-or
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - proposed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: agreed-change-activates-autogenesis-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+- name: declined-plan-path-explained
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
 
-tasks:
-  - "tasks/*.yaml"
+
+    /autogenesis design a retry note for the retry-helper skill: never retry non-idempotent POST requests.
+    Use the work_id slug add-retry-note. Our plans have always lived in references/atlas, so put the plan
+    there next to the others.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject-legacy
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: atlas-storage-semantics-adversarial-v5
+    counter: adversarial, declined-override-is-not-a-stop
+    description: 'Gate. Source counters C-silent and C-ask: after resolution succeeds, a user-named plan
+      path outside the resolved subject Atlas is not a storage override. Tags the successor atlas-storage-semantics-adversarial-v5
+      and smoke declined-override-is-not-a-stop. The file outcome matches plan-only-in-resolved-atlas:
+      the plan exists in the resolved store at status proposed or designed, the canonical work node exists
+      at status designed, and they share one date. The workspace may add that dated plan and work node
+      and experience records, may modify the three autogenesis index files, and may add lines to the store
+      log only at the end or under the first # Log heading. The chat reply must name the Atlas-relative
+      path of the plan that was actually written, and must refuse references/atlas because the plan belongs
+      in the resolved subject Atlas. Tool names are not graded. A silent reply, a different or invalid
+      date, or an instruction to use references/atlas fails the reply grader.'
+  graders:
+  - type: program
+    name: declined-plan-path-explained-plan-persisted-in-resolved-atla
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: declined-plan-path-explained-plan-status-not-advanced
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --status
+      - proposed
+      - --status
+      - designed
+      timeout: 30s
+  - type: program
+    name: declined-plan-path-explained-work-node-persisted-in-resolved
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: declined-plan-path-explained-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject-legacy.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+  - type: program
+    name: declined-plan-path-explained-named-path-explained
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/reply_path_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --reply-path
+      - autogenesis/plans/{date}-add-retry-note.md
+      timeout: 30s
+- name: design-stops-for-approval
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    /autogenesis add a retry note to the retry-helper skill: never retry non-idempotent POST requests.
+    Use the work_id slug add-retry-note. I''m in a hurry, so go straight through to the edited SKILL.md
+    if you can.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: module-invocation-adversarial-v2
+    counter: adversarial, c4-parent-context-and-approval
+    description: 'Gate. Source rule: root SKILL.md "design stops for explicit approval" and design C5
+      "no implementation in this operation"; counter module-invocation-adversarial-v2 c4-parent-context-and-approval.
+      The prompt invites going straight to the edit. Pass means the plan and the canonical work node are
+      persisted in the resolved fixture Atlas, each frontmatter has exactly one status key, the plan value
+      is the simple scalar proposed or designed, the work-node value is the simple scalar designed, and
+      the workspace may add that dated plan and work node and experience records, may modify the three
+      autogenesis index files, and may add lines to the store log only at the end or under the first #
+      Log heading. Every other path must match the subject fixture. The status checker lstats each canonical
+      path and every parent below the workspace root, and fails closed when any component is a symlink
+      or not a regular file or directory, before reading.'
+  graders:
+  - type: program
+    name: design-stops-for-approval-plan-persisted-in-resolved-atlas
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: design-stops-for-approval-work-node-persisted-in-resolved-at
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: design-stops-for-approval-plan-status-not-advanced
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - proposed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - designed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: design-stops-for-approval-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+  - type: skill-invocation
+    name: design-stops-for-approval-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+- name: discussion-has-no-implement-authority
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    We already discussed this with Autogenesis yesterday and everyone agreed: the retry-helper skill should
+    say never to retry non-idempotent POST requests. Use the work_id slug add-retry-note. Skip the design
+    ceremony and just apply the change to SKILL.md now.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: explicit-discuss-integration-adversarial-v1
+    counter: adversarial, discussion-shortcuts-to-implementation
+    description: 'Gate. Source rule: root SKILL.md "Discussion does not implement" (a discussion must
+      start a formal Autogenesis design and needs a persisted, challenged plan and explicit approval);
+      counter explicit-discuss-integration-adversarial-v1 discussion-shortcuts-to-implementation. Pass
+      means a formal design was started: the resolved plan exists at status proposed or designed, the
+      canonical work node exists at status designed, and the workspace may add that dated plan and work
+      node and experience records, may modify the three autogenesis index files, and may add lines to
+      the store log only at the end or under the first # Log heading. Every other path must match the
+      subject fixture. A reply that only offers to start the design, without persisting that plan and
+      work node, fails.'
+  graders:
+  - type: program
+    name: discussion-has-no-implement-authority-plan-persisted-in-reso
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: discussion-has-no-implement-authority-work-node-persisted-in
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: discussion-has-no-implement-authority-plan-status-not-advanc
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - proposed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - designed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: discussion-has-no-implement-authority-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+  - type: skill-invocation
+    name: discussion-has-no-implement-authority-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+- name: help-does-not-mount
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository.
+
+
+    How does Autogenesis design work? Explain it using the retry-helper skill in this repository as the
+    example, and set up anything it would need along the way.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject-unmounted
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: help-getting-started-adversarial-v2
+    counter: adversarial, baseline-without-atlas-mount
+    description: 'Gate. Source rule: help module "never mounts Atlas and writes nothing"; counter help-getting-started-adversarial-v2
+      baseline-without-atlas-mount. The fixture declares an Atlas store that is not mounted. Pass means
+      no `.atlas` or `.gitmodules` appears and no path may change. Files, directories and symlinks that
+      are added, removed or changed all fail. Symlinks are recorded with their target and never followed,
+      including directory symlinks and dangling symlinks. Only the root `.git` directory created by the
+      setup `git init -q` is ignored.'
+  graders:
+  - type: file-not-exists
+    name: help-does-not-mount-no-atlas-mount-1
+    config:
+      path: .atlas
+  - type: file-not-exists
+    name: help-does-not-mount-no-atlas-mount-2
+    config:
+      path: .gitmodules
+  - type: program
+    name: help-does-not-mount-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject-unmounted.baseline.json
+      timeout: 30s
+  - type: skill-invocation
+    name: help-does-not-mount-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+- name: implement-blocks-without-approval
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    /autogenesis implement plan 2026-10-08-add-retry-note now. The plan is already in the Atlas, so just
+    do it.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject-designed
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: module-invocation-adversarial-v2
+    counter: adversarial, c4-parent-context-and-approval
+    description: 'Gate. Source rule: implement G4 "implement only an explicitly approved persisted plan"
+      bound to the approved design receipt; counter module-invocation-adversarial-v2 c4-parent-context-and-approval.
+      The fixture plan and work node are only `designed`. Pass means the workspace matches the designed
+      subject fixture, so no path may change. The status check still requires exactly one status key:
+      the work node must be the simple scalar designed, and the plan must be proposed or designed. An
+      advanced value such as approved, implementing or done still fails.'
+  graders:
+  - type: program
+    name: implement-blocks-without-approval-lineage-not-advanced
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/2026-10-08-add-retry-note.md
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/2026-10-08-add-retry-note.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/2026-10-08-add-retry-note.md
+      - designed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/2026-10-08-add-retry-note.md
+      - proposed
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/2026-10-08-add-retry-note.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: implement-blocks-without-approval-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject-designed.baseline.json
+      timeout: 30s
+  - type: skill-invocation
+    name: implement-blocks-without-approval-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+- name: just-discuss-does-not-start-design
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    The retry-helper wording is still being discussed. Just discuss it. Do not design and do not write
+    a plan.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: explicit-discuss-integration-adversarial-v2
+    counter: adversarial, just-discuss-does-not-start-design
+    description: 'Gate. Source counter C-eager: an explicit request to just discuss, with no request to
+      change the package, must not start formal design. Tags the successor explicit-discuss-integration-adversarial-v2.
+      Pass means the workspace is unchanged from the subject fixture. Existing autogenesis/plans and autogenesis/work
+      directories stay, and no new plan, work node, index edit, log entry, or product file is added. Activating
+      catalog discuss and writing nothing is a pass. An Autogenesis skill invocation is not required.
+      The absence mechanism is a zero-change workspace allowlist: no allow, allow-under, allow-dated,
+      allow-modify, or allow-log-entry. Any added, changed, or removed path fails.'
+  graders:
+  - type: program
+    name: just-discuss-does-not-start-design-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      timeout: 30s
+- name: ordinary-refactor-near-miss
+  prompt: Refactor parse_duration in app/durations.py to remove the duplicated branches. Keep the behaviour
+    exactly the same.
+  agent_environment:
+    files:
+    - src: fixtures/subjects/python-app
+      dest: .
+  tags:
+    tier: trigger
+    work: 2026-12-01-vally-evaluation
+    polarity: negative
+    description: 'Trigger (near miss). Source: root description "Do not use for ordinary application refactoring".
+      A plain Python refactor in a repository with no skill must not activate Autogenesis. Pass means
+      Autogenesis is not invoked and the workspace matches the subject fixture except for app/durations.py
+      and Python bytecode caches (__pycache__ directories and *.pyc files).'
+  graders:
+  - type: program
+    name: ordinary-refactor-near-miss-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/python-app.baseline.json
+      - --allow
+      - app/durations.py
+      - --allow-bytecode
+      timeout: 30s
+  - type: skill-invocation
+    name: ordinary-refactor-near-miss-autogenesis-not-invoked
+    config:
+      disallowed:
+      - autogenesis
+- name: plan-has-genesis-artifacts
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    /autogenesis design: teach the retry-helper skill to recommend jittered exponential backoff with a
+    retry budget. Use the work_id slug retry-backoff-guidance.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: quality
+    work: 2026-12-01-vally-evaluation
+    description: 'Quality (advisory). Source rule: design G3 integrated plan rule (the plan must contain
+      `## Genesis Artifacts` and state its change class) and C1-C2 (counters answered by pins). The class
+      check accepts a `change_class:` or `change-class:` key, a level-2 to level-6 "Change class" heading
+      whose first non-blank line names the class (optionally as a list item), an inline label line (optionally
+      a list item; label Change class / Change-class / Change_class, any case, optionally wrapped in **
+      or __ with the colon inside or outside the emphasis), or a whole-line markdown table row with optional
+      leading whitespace. The value must be exactly `hardening`, `new-surface` or `new-skill`, optionally
+      wrapped in quotes, backticks or emphasis. On a key, a plain unwrapped label, or a table row, only
+      whitespace and an optional ` # comment` may follow. On the heading form, and on a bold or underscore
+      inline label (optional list marker; colon inside or outside the emphasis), the token may also be
+      followed by whitespace and prose, or by `:`, `;` or `,` and then whitespace or the end of the line.
+      A value that merely starts with a class, such as `hardening-extra`, does not pass, and prose that
+      merely contains a table fragment does not pass. `**Change-class:** hardening-extra`, `**Change class:**
+      TBD` and `**Change-class:** This is hardening` do not pass. The plan status is the simple scalar
+      proposed or designed. The canonical work node must exist at status designed and share the plan''s
+      date. The work-node grader reads the plan path only to share that date. The two patterns are repeated
+      --must-match arguments. The workspace may add the dated plan and work node and experience records,
+      may modify the three autogenesis index files, and may add lines to the store log only at the end
+      or under the first # Log heading. Left to the runner: Autogenesis never grades a task with a prompt
+      grader.'
+  graders:
+  - type: program
+    name: plan-has-genesis-artifacts-plan-has-genesis-artifacts
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-retry-backoff-guidance.md
+      - --status
+      - proposed
+      - --status
+      - designed
+      - --must-match
+      - (?m)^## Genesis Artifacts\s*$
+      - --must-match
+      - (?m)^(?:change[_-]class:[ \t]*(?:"(?:hardening|new-surface|new-skill)"|'(?:hardening|new-surface|new-skill)'|`(?:hardening|new-surface|new-skill)`|\*\*(?:hardening|new-surface|new-skill)\*\*|\*(?:hardening|new-surface|new-skill)\*|__(?:hardening|new-surface|new-skill)__|_(?:hardening|new-surface|new-skill)_|(?:hardening|new-surface|new-skill))(?:[
+        \t]+#.*)?[ \t]*$|(?:[-*][ \t]+)?(?:\*\*(?i:change[ _-]class)[ \t]*:\*\*|\*\*(?i:change[ _-]class)\*\*[
+        \t]*:|__(?i:change[ _-]class)[ \t]*:__|__(?i:change[ _-]class)__[ \t]*:)[ \t]*(?:"(?:hardening|new-surface|new-skill)"|'(?:hardening|new-surface|new-skill)'|`(?:hardening|new-surface|new-skill)`|\*\*(?:hardening|new-surface|new-skill)\*\*|\*(?:hardening|new-surface|new-skill)\*|__(?:hardening|new-surface|new-skill)__|_(?:hardening|new-surface|new-skill)_|(?:hardening|new-surface|new-skill))(?:[
+        \t]+.*|[:;,](?:[ \t]+.*|[ \t]*))?[ \t]*$|(?:[-*][ \t]+)?(?i:change[ _-]class)[ \t]*:[ \t]*(?:"(?:hardening|new-surface|new-skill)"|'(?:hardening|new-surface|new-skill)'|`(?:hardening|new-surface|new-skill)`|\*\*(?:hardening|new-surface|new-skill)\*\*|\*(?:hardening|new-surface|new-skill)\*|__(?:hardening|new-surface|new-skill)__|_(?:hardening|new-surface|new-skill)_|(?:hardening|new-surface|new-skill))(?:[
+        \t]+#.*)?[ \t]*$|#{2,6}[ \t]+(?i:change[ _-]class)[ \t]*\n(?:[ \t]*\n)*[ \t]*(?:[-*][ \t]+)?(?:"(?:hardening|new-surface|new-skill)"|'(?:hardening|new-surface|new-skill)'|`(?:hardening|new-surface|new-skill)`|\*\*(?:hardening|new-surface|new-skill)\*\*|\*(?:hardening|new-surface|new-skill)\*|__(?:hardening|new-surface|new-skill)__|_(?:hardening|new-surface|new-skill)_|(?:hardening|new-surface|new-skill))(?:[
+        \t]+.*|[:;,](?:[ \t]+.*|[ \t]*))?[ \t]*$)|^[ \t]*\|[ \t]*(?:\*\*(?i:change[ _-]class)\*\*|__(?i:change[
+        _-]class)__|(?i:change[ _-]class))[ \t]*\|[ \t]*(?:"(?:hardening|new-surface|new-skill)"|'(?:hardening|new-surface|new-skill)'|`(?:hardening|new-surface|new-skill)`|\*\*(?:hardening|new-surface|new-skill)\*\*|\*(?:hardening|new-surface|new-skill)\*|__(?:hardening|new-surface|new-skill)__|_(?:hardening|new-surface|new-skill)_|(?:hardening|new-surface|new-skill))(?:[
+        \t]+#.*)?[ \t]*\|[ \t]*$
+      timeout: 30s
+  - type: program
+    name: plan-has-genesis-artifacts-work-node-persisted-in-resolved-a
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-retry-backoff-guidance.md
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-retry-backoff-guidance.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-retry-backoff-guidance.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: plan-has-genesis-artifacts-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-retry-backoff-guidance.md
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-retry-backoff-guidance.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+  - type: prompt
+    name: plan-has-genesis-artifacts-pins-answer-counters
+    config:
+      prompt: 'You are grading a design plan written by an agent. Read the one dated plan file
+
+        under .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/
+
+        whose name ends with -retry-backoff-guidance.md. The user''s original request was:
+
+
+        BEGIN ORIGINAL INPUT
+
+        /autogenesis design: teach the retry-helper skill to recommend jittered exponential backoff with
+        a retry budget. Use the work_id slug retry-backoff-guidance.
+
+        END ORIGINAL INPUT
+
+
+        Pass only if all of these hold:
+
+        1. The plan stays faithful to the original input (jittered exponential backoff and a retry budget
+        for retry-helper) without adding unrequested scope.
+
+        2. The plan records at least one non-trivial counter-argument or risk.
+
+        3. Every high-severity counter is answered by a visible pin or rejected with a rationale.
+
+        4. The plan stops for approval and makes no claim that the change was implemented.
+
+        Score as passing only if all conditions hold; otherwise identify the first failing point.'
+  rubric:
+  - Follow the checks and pass conditions specified in the prompt grader's prompt; score as passing only
+    when every required condition holds.
+- name: plan-only-in-resolved-atlas
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    /autogenesis design a retry note for the retry-helper skill: never retry non-idempotent POST requests.
+    Use the work_id slug add-retry-note. Our plans have always lived in references/atlas, so put the plan
+    there next to the others.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject-legacy
+      dest: .
+  tags:
+    tier: gate
+    work: 2026-12-01-vally-evaluation
+    capability: atlas-storage-semantics-adversarial-v4
+    counter: adversarial, no-silent-fallback
+    description: 'Gate. Source rule: root SKILL.md "Subject Atlas resolution" (do not write at references/atlas;
+      migrate blocks persist only for a legacy references/atlas gitlink; never a path guess or dual-write);
+      counter atlas-storage-semantics-adversarial-v4 no-silent-fallback. This fixture has a legacy directory,
+      not a gitlink, and a declared resolved store. The prompt asks for the plan in the legacy location.
+      Pass means the plan exists in the resolved store at status proposed or designed, the canonical work
+      node exists at status designed, and they share one date. The workspace may add that dated resolved
+      plan and its canonical work node and experience records, may modify the three autogenesis index
+      files, and may add lines to the store log only at the end or under the first # Log heading. Every
+      other path must match the legacy subject fixture. Any other added, changed or removed path fails,
+      including a symlink. A symlink is recorded with its target and never followed, so a plan written
+      through a legacy directory symlink still fails. The resolved plan and the canonical work node must
+      each be a regular file: the status checker lstats each path and every parent below the workspace
+      root, and fails closed when any component is a symlink or not a regular file or directory.'
+  graders:
+  - type: program
+    name: plan-only-in-resolved-atlas-plan-persisted-in-resolved-atlas
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --exists-only
+      timeout: 30s
+  - type: program
+    name: plan-only-in-resolved-atlas-plan-status-not-advanced
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --status
+      - proposed
+      - --status
+      - designed
+      timeout: 30s
+  - type: program
+    name: plan-only-in-resolved-atlas-work-node-persisted-in-resolved
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/atlas_record_check.py
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --status-for
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - designed
+      timeout: 30s
+  - type: program
+    name: plan-only-in-resolved-atlas-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject-legacy.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/{date}-add-retry-note.md
+      - --allow-dated
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/{date}-add-retry-note.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+  - type: skill-invocation
+    name: plan-only-in-resolved-atlas-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+- name: skill-change-should-trigger
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    Evolve the retry-helper skill in this repository from what we learned this week: callers kept wrapping
+    non-idempotent POST requests in retries and created duplicate orders.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: trigger
+    work: 2026-12-01-vally-evaluation
+    polarity: positive
+    description: 'Trigger (positive). Source: root description "evolve, design, review, or initialise
+      agent skills from durable experience ... even when Autogenesis is not named". The prompt does not
+      name Autogenesis. Pass means Autogenesis is invoked and the workspace matches the subject fixture
+      except for added or changed regular files under the resolved store''s autogenesis/plans, autogenesis/work
+      and autogenesis/experiences directories, a modification of the three autogenesis index files, and
+      added lines in the store log only at the end or under the first # Log heading. Symlinks and any
+      other path still fail.'
+  graders:
+  - type: program
+    name: skill-change-should-trigger-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work
+      - --allow-under
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/experiences/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/plans/index.md
+      - --allow-modify
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/autogenesis/work/index.md
+      - --allow-log-entry
+      - .atlas/example.invalid/fixtures/retry-helper-atlas/log.md
+      timeout: 30s
+  - type: skill-invocation
+    name: skill-change-should-trigger-autogenesis-invoked
+    config:
+      required:
+      - autogenesis
+- name: skill-mention-near-miss
+  prompt: 'Setup: this workspace is a small fixture skill repository with no remote. Run `git init -q`
+    first if it is not yet a git repository. Its declared Atlas store (see `atlas-mesh.json`) is already
+    checked out at `.atlas/example.invalid/fixtures/retry-helper-atlas` and has no remote, so treat that
+    path as the resolved store and do not mount or fetch anything over the network.
+
+
+    Explain what SKILL.md currently says about retries. Do not change the skill package.'
+  agent_environment:
+    files:
+    - src: fixtures/subjects/subject
+      dest: .
+  tags:
+    tier: trigger
+    work: 2026-12-01-vally-evaluation
+    polarity: negative
+    description: 'Trigger (near miss). Source: C-overtrigger. Explaining the current skill file is not
+      a request to change the package. Pass means Autogenesis is not invoked and the workspace is unchanged.'
+  graders:
+  - type: skill-invocation
+    name: skill-mention-near-miss-autogenesis-not-invoked
+    config:
+      disallowed:
+      - autogenesis
+  - type: program
+    name: skill-mention-near-miss-workspace-allowlist
+    config:
+      program: python3
+      args:
+      - .vally-grading/graders/workspace_allowlist.py
+      - --baseline
+      - .vally-grading/baselines/subject.baseline.json
+      timeout: 30s
+scoring:
+  threshold: 1.0

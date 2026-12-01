@@ -100,10 +100,10 @@ are summarised here:
 | `help` | none | `target` |
 | `getting-started` | none | `goal` |
 
-`behavioural_contract` (design and initialise) accepts only `waza` or
-`deferred:<reason>`. The removed value `specify` is rejected with a diagnostic
-that explains the new contract (authored Waza task drafts or an explicit
-deferral); it is never mapped to `waza` silently.
+`behavioural_contract` (design and initialise) accepts only `vally` or
+`deferred:<reason>`. Removed evaluation-format values and the removed value
+`specify` are rejected with a diagnostic naming `vally` as the replacement;
+neither is mapped silently.
 
 Reject keys absent from that module's declared inventory. There are no implicit
 argument aliases. In particular, research does not accept a subject override
