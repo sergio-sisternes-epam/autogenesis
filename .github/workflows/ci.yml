@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APM_VERSION: "0.30.0"
+  APM_VERSION: "0.39.4"
   APM_BUILD: "8c2e0d9"
   APM_LINUX_X64_SHA256: "8b84bebf19c350faf36d21aebb350dc656d04c0b7a1c2bf8ea35c0caa0e44bb9"
 
