@@ -5,9 +5,6 @@ inputs:
   version:
     description: Exact APM CLI version
     required: true
-  build:
-    description: Exact APM CLI build revision
-    required: true
   archive-sha256:
     description: SHA-256 of the Linux x86-64 release archive
     required: true
@@ -19,7 +16,6 @@ runs:
       shell: bash
       env:
         APM_ARCHIVE_SHA256: ${{ inputs.archive-sha256 }}
-        APM_BUILD: ${{ inputs.build }}
         APM_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
@@ -27,8 +23,8 @@ runs:
           echo "::error title=Unsupported runner::Verified APM setup supports Linux X64 only."
           exit 1
         fi
-        if [ "$APM_VERSION" != 0.30.0 ] || [ "$APM_BUILD" != 8c2e0d9 ]; then
-          echo "::error title=Unexpected APM pin::This action is reviewed only for APM 0.30.0 (8c2e0d9)."
+        if [ "$APM_VERSION" != 0.39.4 ]; then
+          echo "::error title=Unexpected APM pin::This action is reviewed only for APM 0.39.4."
           exit 1
         fi
 

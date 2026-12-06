@@ -350,11 +350,9 @@ def dependency_matches_source(block: str, source: str, contract: PackageContract
     if not separator or not repo or not reference:
         raise RuntimeError(f"remote source must use owner/repo#ref: {source}")
     repo_url = field(block, "repo_url")
-    resolved_ref = field(block, "resolved_ref")
     return (
         repo_url is not None
         and repo_url.lower() == repo.lower()
-        and resolved_ref == reference
     )
 
 
@@ -386,7 +384,23 @@ def find_root_dependency_block(
             "consumer lock must contain exactly one root package entry for "
             f"{contract.name} from {source!r}; found {len(matches)}"
         )
-    return matches[0]
+    block = matches[0]
+    if not Path(source).exists():
+        resolved_ref = field(block, "resolved_ref")
+        resolved_commit = field(block, "resolved_commit")
+        if not resolved_commit or not re.fullmatch(r"[0-9a-f]{40}", resolved_commit):
+            raise RuntimeError("consumer lock: resolved_commit must be a full lowercase commit SHA")
+        requested_ref = source.rpartition("#")[2]
+        if (
+            not resolved_ref
+            or re.fullmatch(r"[0-9a-f]{1,39}", resolved_ref)
+            or resolved_ref not in (requested_ref, resolved_commit)
+        ):
+            raise RuntimeError(
+                f"consumer lock: resolved_ref {resolved_ref!r} must match the requested ref "
+                f"{requested_ref!r} or resolved_commit {resolved_commit}"
+            )
+    return block
 
 
 def is_within_prefix(path: str, prefix: str) -> bool:
@@ -748,17 +762,21 @@ def validate_lock(
     if source_path.exists():
         provenance = ("source: local", f"local_path: {source_path.resolve()}")
     else:
+        if not expected_revision or not re.fullmatch(r"[0-9a-f]{40}", expected_revision):
+            raise RuntimeError(
+                f"{lock}: remote source requires an expected revision as a full lowercase commit SHA"
+            )
         repo, separator, reference = source.rpartition("#")
         if not separator or not repo or not reference:
             raise RuntimeError(f"remote source must use owner/repo#ref: {source}")
-        provenance = (f"repo_url: {repo}", f"resolved_ref: {reference}")
+        provenance = (f"repo_url: {repo}",)
         commit_match = re.search(
             r"(?m)^\s+resolved_commit:\s+([0-9a-f]{40})\s*$",
             block,
         )
         if not commit_match:
             raise RuntimeError(f"{lock}: missing resolved commit for {source}")
-        if expected_revision and commit_match.group(1) != expected_revision:
+        if commit_match.group(1) != expected_revision:
             raise RuntimeError(
                 f"{lock}: resolved commit {commit_match.group(1)} "
                 f"!= expected {expected_revision}"

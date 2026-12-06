@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import patch
 
+import dependency_contract
 import store_contract
 
 
@@ -162,6 +163,16 @@ def module_resource_reference_errors(
 
 
 class SourceContractTests(unittest.TestCase):
+    def test_committed_lock_tag_refs_require_exact_bytes(self) -> None:
+        lock = (ROOT / "apm.lock.yaml").read_text(encoding="utf-8")
+        self.assertEqual(dependency_contract.validate_lock(), [])
+        self.assertTrue(
+            any(
+                "resolved_ref" in error
+                for error in dependency_contract.validate_lock_text(lock)
+            )
+        )
+
     def test_root_skill_package_and_generated_state_contract(self) -> None:
         manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
@@ -315,10 +326,12 @@ class SourceContractTests(unittest.TestCase):
             encoding="utf-8"
         )
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("0.30.0", action)
-        self.assertIn("8c2e0d9", action)
+        self.assertIn('if [ "$APM_VERSION" != 0.39.4 ]; then', action)
+        self.assertIn('APM_VERSION: "0.39.4"', ci)
+        self.assertNotIn("APM_BUILD", action + ci)
+        self.assertNotIn("inputs.build", action)
         self.assertIn(
-            "8b84bebf19c350faf36d21aebb350dc656d04c0b7a1c2bf8ea35c0caa0e44bb9",
+            "ecc3662ded71e3edf4ce667433139fded71f00c1a6a29f57e074001d8b3f4948",
             ci,
         )
         self.assertLess(action.index("sha256sum"), action.index("tar -xzf"))
