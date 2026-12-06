@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+import dependency_contract
 import validate_consumer
 
 
@@ -182,7 +183,7 @@ version: {version or self.package_version}
             "name": name,
             "version": version,
             "repo_url": repo_url or repo,
-            "resolved_ref": resolved_ref or reference,
+            "resolved_ref": resolved_ref or resolved_commit or ("a" * 40),
             "resolved_commit": resolved_commit or ("a" * 40),
             "owner": repo_url or repo,
             "deployed_hashes": deployed_hashes,
@@ -207,7 +208,7 @@ version: {version or self.package_version}
         )
         dependencies = (root_dependency, *extra_dependencies)
         lines = [
-            "lockfile_version: '1'",
+            "lockfile_version: '4'",
             "apm_version: 0.39.4",
             "dependencies:",
         ]
@@ -219,6 +220,11 @@ version: {version or self.package_version}
         dependency_body = source_lock.split("dependencies:\n", 1)[1].split(
             "deployments:", 1
         )[0].strip("\n")
+        for dependency in dependency_contract.EXPECTED_DEPENDENCIES:
+            dependency_body = dependency_body.replace(
+                f"  resolved_ref: {dependency.ref}\n",
+                f"  resolved_ref: {dependency.commit}\n",
+            )
         if dependency_body:
             lines.extend(dependency_body.splitlines())
         lines.append("deployments:")
@@ -299,7 +305,7 @@ version: {version or self.package_version}
                 source="example/dependency#v9.9.9",
                 deployed_hashes=dependency_hashes,
                 repo_url="example/dependency",
-                resolved_ref="v9.9.9",
+                resolved_ref="b" * 40,
                 resolved_commit="b" * 40,
             )
             self.write_lock(
@@ -368,7 +374,7 @@ version: {contract.version}
                 source="example/other-root#v1.0.0",
                 deployed_hashes={},
                 repo_url="example/other-root",
-                resolved_ref="v1.0.0",
+                resolved_ref="c" * 40,
                 resolved_commit="c" * 40,
             )
             self.write_lock(
@@ -387,6 +393,45 @@ version: {contract.version}
                 "a" * 40,
                 package_root,
             )
+
+    def test_remote_lock_rejects_bad_resolved_refs_and_revision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory)
+            package_root = self.create_package_root(workspace)
+            consumer = workspace / "consumer"
+            consumer.mkdir()
+            target = "agent-skills"
+            source = f"sergio-sisternes-epam/autogenesis#v{self.package_version}"
+            self.deploy(package_root, consumer, target)
+            self.write_lock(package_root, consumer, target, source)
+            lock = consumer / "apm.lock.yaml"
+            original = lock.read_text(encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "remote source requires an expected revision"):
+                validate_consumer.validate_lock(
+                    lock, consumer, target, source, package_root=package_root
+                )
+            cases = (
+                ("tag", f"v{self.package_version}", "a" * 40, "resolved_ref.*full lowercase commit SHA"),
+                ("short", "a" * 12, "a" * 40, "resolved_ref.*full lowercase commit SHA"),
+                ("different", "b" * 40, "a" * 40, "resolved_ref.*!= resolved_commit"),
+                ("wrong pinned revision", "b" * 40, "b" * 40, "resolved commit.*!= expected"),
+            )
+            for name, ref, commit, message in cases:
+                with self.subTest(case=name):
+                    modified = original.replace(
+                        f"  resolved_ref: {'a' * 40}",
+                        f"  resolved_ref: {ref}",
+                        1,
+                    ).replace(
+                        f"  resolved_commit: {'a' * 40}",
+                        f"  resolved_commit: {commit}",
+                        1,
+                    )
+                    lock.write_text(modified, encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        validate_consumer.validate_lock(
+                            lock, consumer, target, source, "a" * 40, package_root
+                        )
 
     def test_omitted_passive_asset_is_rejected_even_without_ledger_entry(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

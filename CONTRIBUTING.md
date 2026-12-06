@@ -49,6 +49,12 @@ in `apm.lock.yaml`. The lock is generated state: commit it, but never edit
 it by hand. `apm_modules/` and harness deployment directories are disposable
 and must remain untracked.
 
+Generated consumer locks must record each remote `resolved_ref` as the full
+commit SHA, equal to `resolved_commit` and the expected pinned revision. Remote
+consumer validation requires `--expected-revision`. The committed root lock's
+tag-form refs are accepted only for its exact existing bytes; consumer locks
+do not inherit that exception.
+
 Autogenesis v0.9.0 has 22 parent-routed modules and no `discuss` operation.
 Think support modules nest-load catalog `think@atlas`; they do not vendor
 forked think procedure. The root `SKILL.md` owns the version surface and
