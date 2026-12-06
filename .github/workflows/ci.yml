@@ -36,9 +36,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APM_VERSION: "0.30.0"
-  APM_BUILD: "8c2e0d9"
-  APM_LINUX_X64_SHA256: "8b84bebf19c350faf36d21aebb350dc656d04c0b7a1c2bf8ea35c0caa0e44bb9"
+  APM_VERSION: "0.39.4"
+  APM_LINUX_X64_SHA256: "ecc3662ded71e3edf4ce667433139fded71f00c1a6a29f57e074001d8b3f4948"
 
 jobs:
   metadata:
@@ -105,7 +104,6 @@ jobs:
       - uses: ./.github/actions/setup-apm
         with:
           version: ${{ env.APM_VERSION }}
-          build: ${{ env.APM_BUILD }}
           archive-sha256: ${{ env.APM_LINUX_X64_SHA256 }}
       - name: Audit tracked source files
         run: python3 scripts/audit_source.py --jobs 8
@@ -122,7 +120,6 @@ jobs:
       - uses: ./.github/actions/setup-apm
         with:
           version: ${{ env.APM_VERSION }}
-          build: ${{ env.APM_BUILD }}
           archive-sha256: ${{ env.APM_LINUX_X64_SHA256 }}
       - name: Verify exact dependency source and lock contract
         run: python3 scripts/dependency_contract.py
@@ -132,10 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           before="$(sha256sum apm.lock.yaml | awk '{print $1}')"
-          # APM 0.30.0 --frozen compares marketplace placeholder keys
-          # (_marketplace/<catalog>/<name>) to resolved git lock keys, so it
-          # cannot validate this manifest. Replay with `apm lock` instead and
-          # require a byte-identical lock.
+          # Replay the resolved dependency lock and require byte-identical output.
           apm lock --no-policy --target agent-skills
           after="$(sha256sum apm.lock.yaml | awk '{print $1}')"
           if [ "$before" != "$after" ]; then
@@ -225,7 +219,6 @@ jobs:
       - uses: ./.github/actions/setup-apm
         with:
           version: ${{ env.APM_VERSION }}
-          build: ${{ env.APM_BUILD }}
           archive-sha256: ${{ env.APM_LINUX_X64_SHA256 }}
       - name: Register Autogenesis catalog
         run: apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas

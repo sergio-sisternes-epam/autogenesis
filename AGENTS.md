@@ -14,7 +14,7 @@ and `references/` are authoritative package source. Do not introduce a
 - `apm.yml`: package metadata and immutable direct dependency pins. The
   separately versioned `discuss@atlas` dependency is the durable discussion
   mechanism; do not add an Autogenesis `discuss` operation or path proxy.
-- `apm.lock.yaml`: committed APM 0.30.0 dependency resolution.
+- `apm.lock.yaml`: committed APM 0.39.4 dependency resolution.
 - `.atlas/github.com/sergio-sisternes-epam/autogenesis-atlas`: mutable-main
   store gitlink, checked out at the reviewed commit.
 - `atlas-mesh.json` and `.gitmodules`: mutable store identity/configuration.

@@ -6,7 +6,7 @@
 |---|---|---|
 | Git | 2.x | Source and gitlink verification |
 | Python | 3.12 | Repository-owned checks |
-| APM CLI | 0.30.0 (`8c2e0d9`) | Frozen install and audit |
+| APM CLI | 0.39.4 | Lock replay, frozen install and audit |
 
 Use any available Python 3.12 interpreter (`python3.12` if installed, or the
 default `python3` when it reports 3.12). Public github.com consumers do not
@@ -42,12 +42,18 @@ not open the pull request as an unattended GitHub author.
 
 The package root contains `SKILL.md` and `apm.yml`. Direct dependency refs in
 `apm.yml` are marketplace objects (`name` + `marketplace:
-atlas`). APM 0.30.0 rejects `package@marketplace` string
-shorthand in the manifest (it is parsed as an unsupported alias). Catalog
+atlas`). Use this object form rather than `package@marketplace` string
+shorthand in the manifest. Catalog
 entries resolve to released tags, and their exact resolutions are committed
 in `apm.lock.yaml`. The lock is generated state: commit it, but never edit
 it by hand. `apm_modules/` and harness deployment directories are disposable
 and must remain untracked.
+
+Generated consumer locks must record each remote `resolved_ref` as the full
+commit SHA, equal to `resolved_commit` and the expected pinned revision. Remote
+consumer validation requires `--expected-revision`. The committed root lock's
+tag-form refs are accepted only for its exact existing bytes; consumer locks
+do not inherit that exception.
 
 Autogenesis v0.9.0 has 22 parent-routed modules and no `discuss` operation.
 Think support modules nest-load catalog `think@atlas`; they do not vendor
@@ -96,8 +102,8 @@ timeout is not divided by the file count. A file that cannot start before
 the deadline fails as not audited, and a timed-out file fails closed with
 no retry.
 
-APM 0.30.0 `apm install --frozen` cannot validate this manifest. Replay with
-`apm lock` and keep the committed lock byte-identical.
+CI replays the dependency lock with `apm lock` and requires the committed
+lock to remain byte-identical.
 
 For the complete consumer checks:
 
@@ -220,7 +226,7 @@ explicit approval, prefer an immutable dependency:
 1. Keep `apm.yml`, `SKILL.md`, both consumer version-pin install commands
    above, the bug-report example, the current changelog section, and
    changelog links on one version.
-2. Regenerate `apm.lock.yaml` with APM 0.30.0 only when dependency declarations
+2. Regenerate `apm.lock.yaml` with APM 0.39.4 only when dependency declarations
    change, then verify every expected commit.
 3. Run the local checks and obtain normal review before merge.
 4. After merge, manually dispatch **Autogenesis CI** with the exact current
