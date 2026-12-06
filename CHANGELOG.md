@@ -9,7 +9,8 @@ in `SKILL.md`.
 
 ### Changed
 
-- Validate consumer lock refs as pinned commit SHAs, not tag names.
+- Accept the requested tag or pinned SHA for a consumer root's resolved ref,
+  while checking its commit separately against the expected revision.
 - Move Waza authoring guidance to 0.40.0 (`93e80d7`) and results schema
   1.8. Eval-suite schemaVersion stays 1.4. Existing fixtures and historical
   validity evidence remain unchanged; validation against 0.40.0 is deferred.

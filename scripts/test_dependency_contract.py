@@ -44,6 +44,7 @@ class DependencyContractTests(unittest.TestCase):
                 f"resolved_ref: {dependency.commit}\n",
             )
         self.assertEqual(dependency_contract.validate_lock_text(content), [])
+        self.assertEqual(dependency_contract.validate_lock_text(content, exact=False), [])
         dependency = dependency_contract.EXPECTED_DEPENDENCIES[0]
         for value in (dependency.ref, "0" * 40, dependency.commit[:12]):
             with self.subTest(resolved_ref=value):
@@ -51,7 +52,7 @@ class DependencyContractTests(unittest.TestCase):
                     f"resolved_ref: {dependency.commit}",
                     f"resolved_ref: {value}",
                 )
-                errors = dependency_contract.validate_lock_text(modified)
+                errors = dependency_contract.validate_lock_text(modified, exact=False)
                 self.assertTrue(any("atlas.resolved_ref" in error for error in errors))
         modified = content.replace(
             f"resolved_commit: {dependency.commit}", f"resolved_commit: {'0' * 40}"
@@ -60,20 +61,24 @@ class DependencyContractTests(unittest.TestCase):
             any("atlas.resolved_commit" in error for error in dependency_contract.validate_lock_text(modified))
         )
 
-    def test_legacy_root_lock_exception_requires_exact_bytes(self) -> None:
+    def test_root_lock_accepts_only_expected_tag_or_pinned_sha(self) -> None:
         original = (dependency_contract.ROOT / "apm.lock.yaml").read_bytes()
-        self.assertTrue(
-            any("resolved_ref" in error for error in dependency_contract.validate_lock_text(original.decode("utf-8")))
-        )
+        self.assertEqual(dependency_contract.validate_lock_text(original.decode("utf-8")), [])
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             lock = root / "apm.lock.yaml"
-            lock.write_bytes(original)
-            self.assertEqual(dependency_contract.validate_lock(root), [])
             lock.write_bytes(original + b"\n")
-            self.assertTrue(
-                any("resolved_ref" in error for error in dependency_contract.validate_lock(root))
-            )
+            self.assertEqual(dependency_contract.validate_lock(root), [])
+        dependency = dependency_contract.EXPECTED_DEPENDENCIES[0]
+        for ref in ("v9.9.9", dependency.commit[:12], "0" * 40, ""):
+            with self.subTest(resolved_ref=ref):
+                modified = original.decode("utf-8").replace(
+                    f"resolved_ref: {dependency.ref}",
+                    f"resolved_ref: {ref}",
+                )
+                self.assertTrue(
+                    any("atlas.resolved_ref" in error for error in dependency_contract.validate_lock_text(modified))
+                )
 
     def test_known_anchor_warnings_are_exact_and_documented(self) -> None:
         self.assertEqual(dependency_contract.KNOWN_ANCHOR_DIVERGENCES, ())

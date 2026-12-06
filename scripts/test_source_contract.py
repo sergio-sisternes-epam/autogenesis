@@ -163,12 +163,10 @@ def module_resource_reference_errors(
 
 
 class SourceContractTests(unittest.TestCase):
-    def test_committed_legacy_lock_is_not_a_consumer_lock_contract(self) -> None:
+    def test_committed_lock_accepts_pinned_tag_refs(self) -> None:
         lock = (ROOT / "apm.lock.yaml").read_text(encoding="utf-8")
         self.assertEqual(dependency_contract.validate_lock(), [])
-        self.assertTrue(
-            any("resolved_ref" in error for error in dependency_contract.validate_lock_text(lock))
-        )
+        self.assertEqual(dependency_contract.validate_lock_text(lock), [])
 
     def test_root_skill_package_and_generated_state_contract(self) -> None:
         manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")

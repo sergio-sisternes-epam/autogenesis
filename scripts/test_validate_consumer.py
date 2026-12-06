@@ -393,6 +393,19 @@ version: {contract.version}
                 "a" * 40,
                 package_root,
             )
+            lock = consumer / "apm.lock.yaml"
+            original = lock.read_text(encoding="utf-8")
+            lock.write_text(
+                original.replace(
+                    f"  resolved_ref: {'a' * 40}",
+                    f"  resolved_ref: v{self.package_version}",
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            validate_consumer.validate_lock(
+                lock, consumer, target, source, "a" * 40, package_root
+            )
 
     def test_remote_lock_rejects_bad_resolved_refs_and_revision(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -411,10 +424,13 @@ version: {contract.version}
                     lock, consumer, target, source, package_root=package_root
                 )
             cases = (
-                ("tag", f"v{self.package_version}", "a" * 40, "resolved_ref.*full lowercase commit SHA"),
-                ("short", "a" * 12, "a" * 40, "resolved_ref.*full lowercase commit SHA"),
-                ("different", "b" * 40, "a" * 40, "resolved_ref.*!= resolved_commit"),
+                ("wrong tag", "v9.9.9", "a" * 40, "resolved_ref.*requested ref"),
+                ("short", "a" * 12, "a" * 40, "resolved_ref.*requested ref"),
+                ("empty", "", "a" * 40, "resolved_ref.*requested ref"),
+                ("different", "b" * 40, "a" * 40, "resolved_ref.*requested ref"),
                 ("wrong pinned revision", "b" * 40, "b" * 40, "resolved commit.*!= expected"),
+                ("tag with wrong commit", f"v{self.package_version}", "b" * 40, "resolved commit.*!= expected"),
+                ("short commit", f"v{self.package_version}", "a" * 12, "resolved_commit.*full lowercase commit SHA"),
             )
             for name, ref, commit, message in cases:
                 with self.subTest(case=name):
@@ -432,6 +448,20 @@ version: {contract.version}
                         validate_consumer.validate_lock(
                             lock, consumer, target, source, "a" * 40, package_root
                         )
+            lock.write_text(
+                original.replace(
+                    f"  resolved_ref: {'a' * 40}",
+                    f"  resolved_ref: {'a' * 12}",
+                    1,
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(RuntimeError, "resolved_ref.*requested ref"):
+                validate_consumer.validate_lock(
+                    lock, consumer, target,
+                    f"sergio-sisternes-epam/autogenesis#{'a' * 12}",
+                    "a" * 40, package_root,
+                )
 
     def test_omitted_passive_asset_is_rejected_even_without_ledger_entry(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

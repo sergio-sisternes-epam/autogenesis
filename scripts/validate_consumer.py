@@ -388,15 +388,17 @@ def find_root_dependency_block(
     if not Path(source).exists():
         resolved_ref = field(block, "resolved_ref")
         resolved_commit = field(block, "resolved_commit")
-        if not resolved_ref or not re.fullmatch(r"[0-9a-f]{40}", resolved_ref):
-            raise RuntimeError(
-                f"consumer lock: resolved_ref {resolved_ref!r} must be a full lowercase commit SHA"
-            )
         if not resolved_commit or not re.fullmatch(r"[0-9a-f]{40}", resolved_commit):
             raise RuntimeError("consumer lock: resolved_commit must be a full lowercase commit SHA")
-        if resolved_ref != resolved_commit:
+        requested_ref = source.rpartition("#")[2]
+        if (
+            not resolved_ref
+            or re.fullmatch(r"[0-9a-f]{1,39}", resolved_ref)
+            or resolved_ref not in (requested_ref, resolved_commit)
+        ):
             raise RuntimeError(
-                f"consumer lock: resolved_ref {resolved_ref} != resolved_commit {resolved_commit}"
+                f"consumer lock: resolved_ref {resolved_ref!r} must match the requested ref "
+                f"{requested_ref!r} or resolved_commit {resolved_commit}"
             )
     return block
 
