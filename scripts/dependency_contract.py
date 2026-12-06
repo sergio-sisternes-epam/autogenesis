@@ -12,7 +12,7 @@ from ci_output import emit_error, emit_warning, print_summary, write_github_outp
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APM_VERSION = "0.30.0"
+APM_VERSION = "0.39.4"
 MARKETPLACE = "atlas"
 DIRECT_OKF_CALLERS = (
     Path("references/modules/workflow-discipline/SKILL.md"),

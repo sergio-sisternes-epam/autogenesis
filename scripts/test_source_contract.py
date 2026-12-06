@@ -315,10 +315,12 @@ class SourceContractTests(unittest.TestCase):
             encoding="utf-8"
         )
         ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertIn("0.30.0", action)
-        self.assertIn("8c2e0d9", action)
+        self.assertIn('if [ "$APM_VERSION" != 0.39.4 ]; then', action)
+        self.assertIn('APM_VERSION: "0.39.4"', ci)
+        self.assertNotIn("APM_BUILD", action + ci)
+        self.assertNotIn("inputs.build", action)
         self.assertIn(
-            "8b84bebf19c350faf36d21aebb350dc656d04c0b7a1c2bf8ea35c0caa0e44bb9",
+            "ecc3662ded71e3edf4ce667433139fded71f00c1a6a29f57e074001d8b3f4948",
             ci,
         )
         self.assertLess(action.index("sha256sum"), action.index("tar -xzf"))

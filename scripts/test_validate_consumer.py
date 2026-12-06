@@ -208,7 +208,7 @@ version: {version or self.package_version}
         dependencies = (root_dependency, *extra_dependencies)
         lines = [
             "lockfile_version: '1'",
-            "apm_version: 0.30.0",
+            "apm_version: 0.39.4",
             "dependencies:",
         ]
         for dependency in dependencies:

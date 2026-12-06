@@ -1,5 +1,6 @@
-lockfile_version: '1'
-apm_version: 0.30.0
+lockfile_version: '4'
+apm_version: 0.39.4
+manifest_targets: []
 dependencies:
 - repo_url: sergio-sisternes-epam/atlas
   name: atlas
@@ -8,10 +9,23 @@ dependencies:
   resolved_ref: v0.13.1
   version: 0.13.1
   package_type: hybrid
-  content_hash: sha256:cc8e17c5cbf4d894b865537ed0c41b98237f72c849e35e1df3e24b702df2023e
+  content_hash: sha256:30070472948a1817300ee5b61b77400b125c9b38ec2248bc8088ee50b7aa0406
   discovered_via: atlas
   marketplace_plugin_name: atlas
   declared_license: Apache-2.0
+  carried_licenses:
+  - path: .agents/skills/code-review/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: .agents/skills/panel-review/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: .apm/skills/code-review/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+  - path: .apm/skills/panel-review/LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 - repo_url: sergio-sisternes-epam/discuss
   name: discuss
   host: github.com
@@ -19,7 +33,7 @@ dependencies:
   resolved_ref: v0.5.0
   version: 0.5.0
   package_type: hybrid
-  content_hash: sha256:fcc8a19481911806de7b754d5a539bd2504e170a9ab114eff326570984c00b06
+  content_hash: sha256:12599ab91c5ddd12216b688e599ee868df390b4af6aa6be6b6ce8564c33c518c
   discovered_via: atlas
   marketplace_plugin_name: discuss
   declared_license: Apache-2.0
@@ -30,7 +44,7 @@ dependencies:
   resolved_ref: v0.2.1
   version: 0.2.1
   package_type: hybrid
-  content_hash: sha256:48d5e79752e6a448975da0fef2981938f7c6149810e30aca805a77cf123a10d8
+  content_hash: sha256:68e26e47ac282be927f29180bb2b748c187bae27660faa202cdfbf672600326f
   discovered_via: atlas
   marketplace_plugin_name: okf
   declared_license: Apache-2.0
@@ -41,8 +55,18 @@ dependencies:
   resolved_ref: v0.1.0
   version: 0.1.0
   package_type: apm_package
-  content_hash: sha256:ebeffcdcbe7a1e62bf877b4f5954dc890cff3e5b371723f83130b5d984e1f455
+  content_hash: sha256:1f88a844b32b323324aeb703fc021302fe8d4e9cee2c949b00934846c063cd9b
   discovered_via: atlas
   marketplace_plugin_name: think
   declared_license: Apache-2.0
+  carried_licenses:
+  - path: .apm/skills/think-challenge/LICENSE
+    source: LICENSE
+    hash: sha256:cf8504092e21a93a8d21bb5577eebd4afec3166591c6ca619bcb0cc3b3878354
+  - path: .apm/skills/think-grill/LICENSE
+    source: LICENSE
+    hash: sha256:cf8504092e21a93a8d21bb5577eebd4afec3166591c6ca619bcb0cc3b3878354
+  - path: .apm/skills/think-ramble/LICENSE
+    source: LICENSE
+    hash: sha256:cf8504092e21a93a8d21bb5577eebd4afec3166591c6ca619bcb0cc3b3878354
 deployments: []
