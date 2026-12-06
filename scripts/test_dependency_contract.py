@@ -61,18 +61,16 @@ class DependencyContractTests(unittest.TestCase):
         )
 
     def test_legacy_root_lock_exception_requires_exact_bytes(self) -> None:
-        original = (dependency_contract.ROOT / "apm.lock.yaml").read_text(
-            encoding="utf-8"
-        )
+        original = (dependency_contract.ROOT / "apm.lock.yaml").read_bytes()
         self.assertTrue(
-            any("resolved_ref" in error for error in dependency_contract.validate_lock_text(original))
+            any("resolved_ref" in error for error in dependency_contract.validate_lock_text(original.decode("utf-8")))
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             lock = root / "apm.lock.yaml"
-            lock.write_text(original, encoding="utf-8")
+            lock.write_bytes(original)
             self.assertEqual(dependency_contract.validate_lock(root), [])
-            lock.write_text(original + "\n", encoding="utf-8")
+            lock.write_bytes(original + b"\n")
             self.assertTrue(
                 any("resolved_ref" in error for error in dependency_contract.validate_lock(root))
             )
