@@ -9,6 +9,8 @@ in `SKILL.md`.
 
 ### Changed
 
+- Restore exact-byte digest gating for tag-form dependencies in the committed
+  root lock.
 - Accept the requested tag or pinned SHA for a consumer root's resolved ref,
   while checking its commit separately against the expected revision.
 - Move Waza authoring guidance to 0.40.0 (`93e80d7`) and results schema

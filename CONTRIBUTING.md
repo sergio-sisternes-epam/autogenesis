@@ -52,8 +52,9 @@ and must remain untracked.
 For a remote consumer root, `resolved_ref` must be the exact requested ref or
 the full pinned commit SHA. `resolved_commit` must be a full lowercase SHA
 equal to the mandatory `--expected-revision`. Consumer dependency refs must
-equal their pinned commits; the committed root lock also accepts each
-dependency's exact pinned tag.
+equal their pinned commits. Tag-form refs in the committed root lock are
+accepted only when its bytes match the reviewed SHA-256 digest
+`3d6c9f1161e305bc1291078c8850046db2ce26007276cf93a93c20cd4a07fcaf`.
 
 Autogenesis v0.9.0 has 22 parent-routed modules and no `discuss` operation.
 Think support modules nest-load catalog `think@atlas`; they do not vendor

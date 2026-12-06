@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,7 @@ from ci_output import emit_error, emit_warning, print_summary, write_github_outp
 
 ROOT = Path(__file__).resolve().parents[1]
 APM_VERSION = "0.39.4"
+LEGACY_ROOT_LOCK_SHA256 = "3d6c9f1161e305bc1291078c8850046db2ce26007276cf93a93c20cd4a07fcaf"
 MARKETPLACE = "atlas"
 DIRECT_OKF_CALLERS = (
     Path("references/modules/workflow-discipline/SKILL.md"),
@@ -161,6 +163,7 @@ def validate_lock_text(content: str, *, exact: bool = True) -> list[str]:
             continue
         expected_fields = {
             "repo_url": dependency.repo,
+            "resolved_ref": dependency.commit,
             "resolved_commit": dependency.commit,
             "version": dependency.version,
         }
@@ -171,21 +174,21 @@ def validate_lock_text(content: str, *, exact: bool = True) -> list[str]:
                     f"apm.lock.yaml: {dependency.name}.{key} "
                     f"{actual!r} != {expected!r}"
                 )
-        resolved_ref = field(block, "resolved_ref")
-        allowed_refs = (dependency.commit, dependency.ref) if exact else (dependency.commit,)
-        if resolved_ref not in allowed_refs:
-            errors.append(
-                f"apm.lock.yaml: {dependency.name}.resolved_ref "
-                f"{resolved_ref!r} not in {allowed_refs!r}"
-            )
     return errors
 
 
 def validate_lock(root: Path = ROOT) -> list[str]:
     try:
-        content = (root / "apm.lock.yaml").read_text(encoding="utf-8")
+        lock_bytes = (root / "apm.lock.yaml").read_bytes()
     except OSError as error:
         return [str(error)]
+    content = lock_bytes.decode("utf-8")
+    if hashlib.sha256(lock_bytes).hexdigest() == LEGACY_ROOT_LOCK_SHA256:
+        for dependency in EXPECTED_DEPENDENCIES:
+            content = content.replace(
+                f"  resolved_ref: {dependency.ref}\n",
+                f"  resolved_ref: {dependency.commit}\n",
+            )
     return validate_lock_text(content)
 
 

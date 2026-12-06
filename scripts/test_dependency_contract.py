@@ -63,12 +63,26 @@ class DependencyContractTests(unittest.TestCase):
 
     def test_root_lock_accepts_only_expected_tag_or_pinned_sha(self) -> None:
         original = (dependency_contract.ROOT / "apm.lock.yaml").read_bytes()
-        self.assertEqual(dependency_contract.validate_lock_text(original.decode("utf-8")), [])
+        self.assertTrue(
+            any(
+                "resolved_ref" in error
+                for error in dependency_contract.validate_lock_text(
+                    original.decode("utf-8")
+                )
+            )
+        )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             lock = root / "apm.lock.yaml"
-            lock.write_bytes(original + b"\n")
+            lock.write_bytes(original)
             self.assertEqual(dependency_contract.validate_lock(root), [])
+            lock.write_bytes(original + b"\n")
+            self.assertTrue(
+                any(
+                    "resolved_ref" in error
+                    for error in dependency_contract.validate_lock(root)
+                )
+            )
         dependency = dependency_contract.EXPECTED_DEPENDENCIES[0]
         for ref in ("v9.9.9", dependency.commit[:12], "0" * 40, ""):
             with self.subTest(resolved_ref=ref):
