@@ -465,6 +465,7 @@ class SourceContractTests(unittest.TestCase):
             "atlas resolve <atlas_id>",
             "Use only the path that command returns",
             "validate --root <returned-root> --dry-run --json",
+            "--root <returned-root> --scope store --json --engine grep",
             "Do not mount, remount, authenticate",
             "Do not follow mount, init, remember, compile-for-write",
             "stop as unavailable and return limited help",

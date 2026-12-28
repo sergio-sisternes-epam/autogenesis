@@ -39,11 +39,15 @@ Do not follow mount, init, remember, compile-for-write, or install
 paths, and do not enter path `recall` as this operation. The tool is:
 
 ```text
-python3 <atlas-skill>/scripts/atlas.py recall run "<question>" --root <returned-root> --json --engine grep
+python3 <atlas-skill>/scripts/atlas.py recall run "<question>" --root <returned-root> --scope store --json --engine grep
 ```
 
-Do not pass `--profile`, do not run `atlas recall index build`, and do not
-enable recall. `atlas recall` with a positional question is not a command.
+Keep `--scope store`: a project `atlas-mesh.json` `recall.scope: mesh`
+otherwise federates recall across other stores even with `--root`, and only
+the explicit flag keeps retrieval to the validated root. Do not pass
+`--scope mesh` or `--profile`, do not run `atlas recall index build`, and do
+not enable recall. `atlas recall` with a positional question is not a
+command.
 Read only pages needed for the question (about 1–3). Do not build indexes.
 Treat historical, draft, retired, or unapproved pages as evidence of risk,
 not current packaged capability.

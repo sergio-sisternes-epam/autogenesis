@@ -32,6 +32,13 @@ in `SKILL.md`.
   validity evidence remain unchanged; validation against 0.40.0 is deferred.
   Package version stays 0.9.1 for this guidance-only update.
 
+### Fixed
+
+- Pass `--scope store` to the optional help enrichment recall command. On
+  Atlas v0.14.x a project `recall.scope: mesh` federates recall across other
+  stores even with `--root`; the explicit flag keeps retrieval to the
+  validated resolve root.
+
 ## [0.9.1] - 2026-11-11
 
 ### Fixed
