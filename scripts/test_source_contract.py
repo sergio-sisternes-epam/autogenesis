@@ -521,17 +521,26 @@ class SourceContractTests(unittest.TestCase):
             self.assertIn(phrase, smoke["cmd"])
 
     def test_pyyaml_test_extra_is_hash_pinned(self) -> None:
+        # Checks pin and hash shape, not a specific release, so Dependabot
+        # pip updates to scripts/requirements-test.txt can pass CI.
         text = (ROOT / "scripts/requirements-test.txt").read_text(encoding="utf-8")
-        self.assertIn("PyYAML==6.0.2", text)
-        self.assertIn("--hash=sha256:", text)
-        self.assertIn(
-            "80bab7bfc629882493af4aa31a4cfa43a4c57c83813253626916b8c7ada83476",
-            text,
-        )
-        self.assertIn(
-            "d584d9ec91ad65861cc08d42e834324ef890a082e591037abe114850ff7bbc3e",
-            text,
-        )
+        logical_lines = re.sub(r"\\\n", " ", text).splitlines()
+        requirements = [
+            line.split()
+            for line in logical_lines
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        names = []
+        for tokens in requirements:
+            with self.subTest(requirement=tokens[0]):
+                self.assertRegex(
+                    tokens[0], r"^[A-Za-z0-9._-]+==[0-9][0-9A-Za-z.!+-]*$"
+                )
+                self.assertTrue(tokens[1:], "requirement has no hashes")
+                for option in tokens[1:]:
+                    self.assertRegex(option, r"^--hash=sha256:[0-9a-f]{64}$")
+            names.append(tokens[0].split("==", 1)[0].lower())
+        self.assertIn("pyyaml", names)
 
     def test_current_scenarios_parse_with_required_smoke_shape(self) -> None:
         yaml = self._require_yaml()

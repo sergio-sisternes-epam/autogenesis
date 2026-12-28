@@ -9,6 +9,10 @@ in `SKILL.md`.
 
 ### Changed
 
+- Enable Dependabot version updates for APM, GitHub Actions and the pip test
+  extra. The source-contract test now requires `scripts/requirements-test.txt`
+  to stay an exact, SHA-256 hash-pinned PyYAML requirement instead of one
+  specific PyYAML release, so Dependabot pip updates can pass CI.
 - Refresh the frozen dependency graph so Atlas follows the live catalog
   resolution `v0.14.2` (`768032b7c60cd1dc9329559e5307dc60d2b892d1`). Atlas
   v0.14.x adds federated mesh recall, SGM index cues and opt-in structure
