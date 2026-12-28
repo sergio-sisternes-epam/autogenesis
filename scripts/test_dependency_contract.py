@@ -38,11 +38,6 @@ class DependencyContractTests(unittest.TestCase):
         content = (dependency_contract.ROOT / "apm.lock.yaml").read_text(
             encoding="utf-8"
         )
-        for dependency in dependency_contract.EXPECTED_DEPENDENCIES:
-            content = content.replace(
-                f"resolved_ref: {dependency.ref}\n",
-                f"resolved_ref: {dependency.commit}\n",
-            )
         self.assertEqual(dependency_contract.validate_lock_text(content), [])
         self.assertEqual(dependency_contract.validate_lock_text(content, exact=False), [])
         dependency = dependency_contract.EXPECTED_DEPENDENCIES[0]
@@ -61,45 +56,32 @@ class DependencyContractTests(unittest.TestCase):
             any("atlas.resolved_commit" in error for error in dependency_contract.validate_lock_text(modified))
         )
 
-    def test_root_lock_accepts_only_expected_tag_or_pinned_sha(self) -> None:
-        original = (dependency_contract.ROOT / "apm.lock.yaml").read_bytes()
-        self.assertTrue(
-            any(
-                "resolved_ref" in error
-                for error in dependency_contract.validate_lock_text(
-                    original.decode("utf-8")
-                )
-            )
+    def test_root_lock_rejects_tag_form_refs(self) -> None:
+        original = (dependency_contract.ROOT / "apm.lock.yaml").read_text(
+            encoding="utf-8"
         )
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            lock = root / "apm.lock.yaml"
-            lock.write_bytes(original)
-            self.assertEqual(dependency_contract.validate_lock(root), [])
-            lock.write_bytes(original + b"\n")
-            self.assertTrue(
-                any(
-                    "resolved_ref" in error
-                    for error in dependency_contract.validate_lock(root)
-                )
-            )
         dependency = dependency_contract.EXPECTED_DEPENDENCIES[0]
-        for ref in ("v9.9.9", dependency.commit[:12], "0" * 40, ""):
+        pinned = f"resolved_ref: {dependency.commit}\n"
+        self.assertIn(pinned, original)
+        for ref in (dependency.ref, "v9.9.9", dependency.commit[:12], "0" * 40, ""):
             with self.subTest(resolved_ref=ref):
-                modified = original.decode("utf-8").replace(
-                    f"resolved_ref: {dependency.ref}",
-                    f"resolved_ref: {ref}",
-                )
-                self.assertTrue(
-                    any("atlas.resolved_ref" in error for error in dependency_contract.validate_lock_text(modified))
-                )
+                modified = original.replace(pinned, f"resolved_ref: {ref}\n")
+                with tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    (root / "apm.lock.yaml").write_text(modified, encoding="utf-8")
+                    self.assertTrue(
+                        any(
+                            "atlas.resolved_ref" in error
+                            for error in dependency_contract.validate_lock(root)
+                        )
+                    )
 
     def test_known_anchor_warnings_are_exact_and_documented(self) -> None:
         self.assertEqual(dependency_contract.KNOWN_ANCHOR_DIVERGENCES, ())
         contributing = (dependency_contract.ROOT / "CONTRIBUTING.md").read_text(
             encoding="utf-8"
         )
-        self.assertIn("b012e92ef10aaaee451e99253ea2968066521ec7", contributing)
+        self.assertIn("768032b7c60cd1dc9329559e5307dc60d2b892d1", contributing)
         self.assertIn("480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e", contributing)
         self.assertNotIn("9088a99a613d9ccc53ec2a15341714139291633f", contributing)
         self.assertNotIn("expected and reviewed, not suppressed", contributing)

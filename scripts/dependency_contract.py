@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,7 +13,6 @@ from ci_output import emit_error, emit_warning, print_summary, write_github_outp
 
 ROOT = Path(__file__).resolve().parents[1]
 APM_VERSION = "0.39.4"
-LEGACY_ROOT_LOCK_SHA256 = "3d6c9f1161e305bc1291078c8850046db2ce26007276cf93a93c20cd4a07fcaf"
 MARKETPLACE = "atlas"
 DIRECT_OKF_CALLERS = (
     Path("references/modules/workflow-discipline/SKILL.md"),
@@ -39,9 +37,9 @@ EXPECTED_DEPENDENCIES = (
     Dependency(
         "atlas",
         "sergio-sisternes-epam/atlas",
-        "v0.13.1",
-        "0.13.1",
-        "b012e92ef10aaaee451e99253ea2968066521ec7",
+        "v0.14.2",
+        "0.14.2",
+        "768032b7c60cd1dc9329559e5307dc60d2b892d1",
     ),
     Dependency(
         "okf",
@@ -179,16 +177,9 @@ def validate_lock_text(content: str, *, exact: bool = True) -> list[str]:
 
 def validate_lock(root: Path = ROOT) -> list[str]:
     try:
-        lock_bytes = (root / "apm.lock.yaml").read_bytes()
+        content = (root / "apm.lock.yaml").read_text(encoding="utf-8")
     except OSError as error:
         return [str(error)]
-    content = lock_bytes.decode("utf-8")
-    if hashlib.sha256(lock_bytes).hexdigest() == LEGACY_ROOT_LOCK_SHA256:
-        for dependency in EXPECTED_DEPENDENCIES:
-            content = content.replace(
-                f"  resolved_ref: {dependency.ref}\n",
-                f"  resolved_ref: {dependency.commit}\n",
-            )
     return validate_lock_text(content)
 
 

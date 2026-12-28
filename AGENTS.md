@@ -76,7 +76,8 @@ Run `python3 -m unittest discover -s scripts -p 'test_*.py'` first with a
 Python 3.12 interpreter (`python3.12`, or `python3` if it reports 3.12). For
 release-sensitive work, follow `CONTRIBUTING.md`. Public github.com consumers
 do not need a personal access token for public catalog and package sources.
-This repository's CI marketplace add and consumer install jobs are
+This repository's CI passes only the read-only workflow job token to
+`apm marketplace add`; lock replay and consumer installs are
 unauthenticated. Do not expose normal `gh` credentials in logs or
 files. Do not suppress the two documented dependency anchor warnings, and do
 not accept additional warnings without review.

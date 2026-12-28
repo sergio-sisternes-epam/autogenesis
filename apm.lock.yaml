@@ -5,13 +5,15 @@ dependencies:
 - repo_url: sergio-sisternes-epam/atlas
   name: atlas
   host: github.com
-  resolved_commit: b012e92ef10aaaee451e99253ea2968066521ec7
-  resolved_ref: v0.13.1
-  version: 0.13.1
+  resolved_commit: 768032b7c60cd1dc9329559e5307dc60d2b892d1
+  resolved_ref: 768032b7c60cd1dc9329559e5307dc60d2b892d1
+  version: 0.14.2
   package_type: hybrid
-  content_hash: sha256:30070472948a1817300ee5b61b77400b125c9b38ec2248bc8088ee50b7aa0406
+  content_hash: sha256:4accb244e8ca11cd783079427c27aa59c09955d78d2b290ab3d5450356001b31
   discovered_via: atlas
   marketplace_plugin_name: atlas
+  source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
+  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
   declared_license: Apache-2.0
   carried_licenses:
   - path: .agents/skills/code-review/LICENSE
@@ -30,34 +32,40 @@ dependencies:
   name: discuss
   host: github.com
   resolved_commit: 480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e
-  resolved_ref: v0.5.0
+  resolved_ref: 480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e
   version: 0.5.0
   package_type: hybrid
   content_hash: sha256:12599ab91c5ddd12216b688e599ee868df390b4af6aa6be6b6ce8564c33c518c
   discovered_via: atlas
   marketplace_plugin_name: discuss
+  source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
+  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
   declared_license: Apache-2.0
 - repo_url: sergio-sisternes-epam/okf
   name: okf
   host: github.com
   resolved_commit: 5246f7b193b58a32ac8a15fc76aedf37c42b042c
-  resolved_ref: v0.2.1
+  resolved_ref: 5246f7b193b58a32ac8a15fc76aedf37c42b042c
   version: 0.2.1
   package_type: hybrid
   content_hash: sha256:68e26e47ac282be927f29180bb2b748c187bae27660faa202cdfbf672600326f
   discovered_via: atlas
   marketplace_plugin_name: okf
+  source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
+  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
   declared_license: Apache-2.0
 - repo_url: sergio-sisternes-epam/think
   name: think
   host: github.com
   resolved_commit: 874613a67018c74ee95f857416fb315d2f80b92b
-  resolved_ref: v0.1.0
+  resolved_ref: 874613a67018c74ee95f857416fb315d2f80b92b
   version: 0.1.0
   package_type: apm_package
   content_hash: sha256:1f88a844b32b323324aeb703fc021302fe8d4e9cee2c949b00934846c063cd9b
   discovered_via: atlas
   marketplace_plugin_name: think
+  source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
+  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
   declared_license: Apache-2.0
   carried_licenses:
   - path: .apm/skills/think-challenge/LICENSE

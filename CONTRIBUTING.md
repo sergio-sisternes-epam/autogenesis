@@ -11,8 +11,9 @@
 Use any available Python 3.12 interpreter (`python3.12` if installed, or the
 default `python3` when it reports 3.12). Public github.com consumers do not
 need a personal access token for public catalog and package sources. This
-repository's CI marketplace add and consumer install jobs are
-unauthenticated.
+repository's CI passes only the read-only workflow job token to
+`apm marketplace add`, to avoid shared unauthenticated GitHub API rate
+limits; lock replay and consumer installs run unauthenticated.
 
 ```text
 python3 - <<'PY'
@@ -52,9 +53,9 @@ and must remain untracked.
 For a remote consumer root, `resolved_ref` must be the exact requested ref or
 the full pinned commit SHA. `resolved_commit` must be a full lowercase SHA
 equal to the mandatory `--expected-revision`. Consumer dependency refs must
-equal their pinned commits. Tag-form refs in the committed root lock are
-accepted only when its bytes match the reviewed SHA-256 digest
-`3d6c9f1161e305bc1291078c8850046db2ce26007276cf93a93c20cd4a07fcaf`.
+equal their pinned commits. The committed root lock follows the same rule:
+APM 0.39.4 records each direct `resolved_ref` as its pinned full commit SHA,
+and tag-form refs are rejected.
 
 Autogenesis v0.9.0 has 22 parent-routed modules and no `discuss` operation.
 Think support modules nest-load catalog `think@atlas`; they do not vendor
@@ -88,7 +89,8 @@ python3 scripts/store_contract.py
 
 Register the catalog (required `--name`; do not use alias `me` or default
 `atlas-marketplace`), then replay the exact dependency lock and audit
-source. CI marketplace add and consumer install jobs run unauthenticated:
+source. No personal access token is needed; CI passes only its read-only
+job token to the catalog registration step:
 
 ```text
 apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
@@ -130,7 +132,7 @@ The additive `atlas-contract-compatibility-adversarial-v1` scenario covers
 current and legacy contract admission, including rejected storage cases.
 Its source-test smokes use the normal Python 3.12 test environment. For its
 storage-matrix smoke, set `ATLAS_CLI` to `scripts/atlas.py` in a disposable
-Atlas v0.13.1 checkout at `b012e92ef10aaaee451e99253ea2968066521ec7`, set
+Atlas v0.14.2 checkout at `768032b7c60cd1dc9329559e5307dc60d2b892d1`, set
 `PKG_subject` to this candidate root, and execute that smoke's `cmd` with
 the same interpreter. It verifies the exact checkout/version, uses native
 init and the pinned public legacy contract, byte-preserved in a disposable
@@ -190,7 +192,7 @@ modularization.
 ## Reviewed dependency divergence
 
 Do not remove direct OKF: two Autogenesis modules invoke it directly.
-Catalog Atlas v0.13.1 and Discuss v0.5.0 now resolve nested OKF/Atlas through
+Catalog Atlas v0.14.2 and Discuss v0.5.0 now resolve nested OKF/Atlas through
 the same marketplace pins as this root. There are no reviewed graph
 divergences. Any new divergence requires an explicit dependency review.
 
@@ -198,7 +200,7 @@ Released pins from `apm.lock.yaml`:
 
 | Direct package | Released pin | Resolved commit |
 |---|---|---|
-| Atlas | `v0.13.1` | `b012e92ef10aaaee451e99253ea2968066521ec7` |
+| Atlas | `v0.14.2` | `768032b7c60cd1dc9329559e5307dc60d2b892d1` |
 | OKF | `v0.2.1` | `5246f7b193b58a32ac8a15fc76aedf37c42b042c` |
 | Discuss | `v0.5.0` | `480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e` |
 | Think | `v0.1.0` | `874613a67018c74ee95f857416fb315d2f80b92b` |
