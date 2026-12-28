@@ -15,7 +15,9 @@ they need, not an Autogenesis framework by default.
 - Install from the Atlas marketplace only:
 
 ```bash
-apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
+apm marketplace add \
+  https://raw.githubusercontent.com/sergio-sisternes-epam/atlas-marketplace/7d6fac35f4d3042f6d4b178b9a6d6323287ce1af/.claude-plugin/marketplace.json \
+  --name atlas
 apm install autogenesis@atlas
 ```
 

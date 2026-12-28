@@ -29,6 +29,7 @@ class Dependency:
     ref: str
     version: str
     commit: str
+    manifest_selector: str | None = None
 
     @property
     def source(self) -> str:
@@ -41,6 +42,7 @@ EXPECTED_DEPENDENCIES = (
         "sergio-sisternes-epam/atlas",
         "v0.13.1",
         "0.13.1",
+        "b012e92ef10aaaee451e99253ea2968066521ec7",
         "b012e92ef10aaaee451e99253ea2968066521ec7",
     ),
     Dependency(
@@ -73,28 +75,50 @@ class DependencyContractError(RuntimeError):
     """Raised when dependency source or lock evidence is not exact."""
 
 
-def manifest_sources(root: Path = ROOT) -> tuple[str, ...]:
+def manifest_sources(root: Path = ROOT) -> tuple[tuple[str, str, str | None], ...]:
     content = (root / "apm.yml").read_text(encoding="utf-8")
     match = re.search(
-        r"(?ms)^dependencies:\s*\n\s+apm:\s*\n(?P<body>.*)",
+        r"(?ms)^dependencies:\s*\n\s+apm:\s*\n(?P<body>.*?)(?=^[A-Za-z0-9_-]+:\s|\Z)",
         content,
     )
     if not match:
         raise DependencyContractError("apm.yml: dependencies.apm is missing")
     body = match.group("body")
-    names = re.findall(r"(?m)^\s+-\s+name:\s+(\S+)\s*$", body)
-    marketplaces = re.findall(r"(?m)^\s+marketplace:\s+(\S+)\s*$", body)
-    if not names or len(names) != len(marketplaces):
+    entries: list[dict[str, str]] = []
+    current: dict[str, str] | None = None
+    for line in body.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        name_match = re.fullmatch(r"\s+-\s+name:\s*(\S+)\s*", line)
+        if name_match:
+            if current is not None:
+                entries.append(current)
+            current = {"name": name_match.group(1)}
+            continue
+        field_match = re.fullmatch(r"\s+([A-Za-z_][A-Za-z0-9_-]*):\s*(\S+)\s*", line)
+        if current is None or field_match is None:
+            raise DependencyContractError(
+                "apm.yml: dependencies.apm must use name+marketplace object form"
+            )
+        key, value = field_match.groups()
+        if key not in {"marketplace", "version"} or key in current:
+            raise DependencyContractError(
+                "apm.yml: dependencies.apm must use name+marketplace object form"
+            )
+        current[key] = value
+    if current is not None:
+        entries.append(current)
+    if not entries or any("marketplace" not in entry for entry in entries):
         raise DependencyContractError(
             "apm.yml: dependencies.apm must use name+marketplace object form"
         )
-    if any(marketplace != MARKETPLACE for marketplace in marketplaces):
+    if any(entry["marketplace"] != MARKETPLACE for entry in entries):
         raise DependencyContractError(
             f"apm.yml: marketplace must be {MARKETPLACE}"
         )
     return tuple(
-        f"{name}@{marketplace}"
-        for name, marketplace in zip(names, marketplaces)
+        (entry["name"], entry["marketplace"], entry.get("version"))
+        for entry in entries
     )
 
 
@@ -128,7 +152,10 @@ def find_dependency_block(content: str, name: str) -> str | None:
 
 
 def validate_manifest(root: Path = ROOT) -> list[str]:
-    expected = tuple(dependency.source for dependency in EXPECTED_DEPENDENCIES)
+    expected = tuple(
+        (dependency.name, MARKETPLACE, dependency.manifest_selector)
+        for dependency in EXPECTED_DEPENDENCIES
+    )
     try:
         actual = manifest_sources(root)
     except (OSError, DependencyContractError) as error:

@@ -12,6 +12,39 @@ class DependencyContractTests(unittest.TestCase):
         self.assertEqual(dependency_contract.validate_manifest(), [])
         self.assertEqual(dependency_contract.validate_lock(), [])
 
+    def test_atlas_manifest_version_pin_is_required_and_exact(self) -> None:
+        manifest = (dependency_contract.ROOT / "apm.yml").read_text(
+            encoding="utf-8"
+        )
+        expected = (
+            "    - name: atlas\n"
+            "      marketplace: atlas\n"
+            "      version: b012e92ef10aaaee451e99253ea2968066521ec7\n"
+        )
+        self.assertIn(expected, manifest)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "apm.yml"
+            path.write_text(
+                manifest.replace(
+                    expected,
+                    expected.replace(
+                        "b012e92ef10aaaee451e99253ea2968066521ec7",
+                        "768032b7c60cd1dc9329559e5307dc60d2b892d1",
+                    ),
+                ),
+                encoding="utf-8",
+            )
+            self.assertTrue(dependency_contract.validate_manifest(root))
+            path.write_text(
+                manifest.replace(
+                    "      version: b012e92ef10aaaee451e99253ea2968066521ec7\n",
+                    "",
+                ),
+                encoding="utf-8",
+            )
+            self.assertTrue(dependency_contract.validate_manifest(root))
+
     def test_all_direct_refs_are_released_tags(self) -> None:
         for dependency in dependency_contract.EXPECTED_DEPENDENCIES:
             self.assertEqual(

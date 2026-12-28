@@ -9,6 +9,7 @@ dependencies:
   apm:
     - name: atlas
       marketplace: atlas
+      version: b012e92ef10aaaee451e99253ea2968066521ec7
     - name: okf
       marketplace: atlas
     - name: discuss

@@ -9,6 +9,9 @@ in `SKILL.md`.
 
 ### Changed
 
+- Pin Atlas to the reviewed commit and install catalog snapshot so direct and
+  transitive dependency resolution stays aligned across catalog updates. Fetch
+  the immutable snapshot directly to avoid GitHub API rate limits.
 - Restore exact-byte digest gating for tag-form dependencies in the committed
   root lock.
 - Accept the requested tag or pinned SHA for a consumer root's resolved ref,

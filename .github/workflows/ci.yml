@@ -124,7 +124,10 @@ jobs:
       - name: Verify exact dependency source and lock contract
         run: python3 scripts/dependency_contract.py
       - name: Register Autogenesis catalog
-        run: apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
+        run: |
+          apm marketplace add \
+            https://raw.githubusercontent.com/sergio-sisternes-epam/atlas-marketplace/7d6fac35f4d3042f6d4b178b9a6d6323287ce1af/.claude-plugin/marketplace.json \
+            --name atlas
       - name: Replay committed dependency lock
         run: |
           set -euo pipefail
@@ -221,7 +224,10 @@ jobs:
           version: ${{ env.APM_VERSION }}
           archive-sha256: ${{ env.APM_LINUX_X64_SHA256 }}
       - name: Register Autogenesis catalog
-        run: apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
+        run: |
+          apm marketplace add \
+            https://raw.githubusercontent.com/sergio-sisternes-epam/atlas-marketplace/7d6fac35f4d3042f6d4b178b9a6d6323287ce1af/.claude-plugin/marketplace.json \
+            --name atlas
       - name: Install and replay in a disposable consumer
         env:
           EXPECTED_REVISION: ${{ inputs.candidate_revision }}

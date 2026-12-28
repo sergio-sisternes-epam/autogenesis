@@ -10,9 +10,9 @@
 
 Use any available Python 3.12 interpreter (`python3.12` if installed, or the
 default `python3` when it reports 3.12). Public github.com consumers do not
-need a personal access token for public catalog and package sources. This
-repository's CI marketplace add and consumer install jobs are
-unauthenticated.
+need a personal access token for public catalog and package sources. CI reads
+the reviewed catalog snapshot directly from its immutable raw-content URL,
+avoiding GitHub API rate limits during registration.
 
 ```text
 python3 - <<'PY'
@@ -43,11 +43,16 @@ not open the pull request as an unattended GitHub author.
 The package root contains `SKILL.md` and `apm.yml`. Direct dependency refs in
 `apm.yml` are marketplace objects (`name` + `marketplace:
 atlas`). Use this object form rather than `package@marketplace` string
-shorthand in the manifest. Catalog
-entries resolve to released tags, and their exact resolutions are committed
-in `apm.lock.yaml`. The lock is generated state: commit it, but never edit
-it by hand. `apm_modules/` and harness deployment directories are disposable
-and must remain untracked.
+shorthand in the manifest. Atlas also declares the exact marketplace commit
+`b012e92ef10aaaee451e99253ea2968066521ec7` so its reviewed release remains
+stable when the catalog default changes. Register the `atlas` catalog at
+snapshot `7d6fac35f4d3042f6d4b178b9a6d6323287ce1af`: Discuss v0.5.0 uses an
+unversioned transitive Atlas dependency, so the snapshot keeps the complete
+graph compatible with the reviewed Atlas release. Catalog entries resolve to
+released tags, and their exact resolutions are committed in `apm.lock.yaml`.
+The lock is generated state: commit it, but never edit it by hand.
+`apm_modules/` and harness deployment directories are disposable and must
+remain untracked.
 
 For a remote consumer root, `resolved_ref` must be the exact requested ref or
 the full pinned commit SHA. `resolved_commit` must be a full lowercase SHA
@@ -88,10 +93,12 @@ python3 scripts/store_contract.py
 
 Register the catalog (required `--name`; do not use alias `me` or default
 `atlas-marketplace`), then replay the exact dependency lock and audit
-source. CI marketplace add and consumer install jobs run unauthenticated:
+source:
 
 ```text
-apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
+apm marketplace add \
+  https://raw.githubusercontent.com/sergio-sisternes-epam/atlas-marketplace/7d6fac35f4d3042f6d4b178b9a6d6323287ce1af/.claude-plugin/marketplace.json \
+  --name atlas
 apm lock --no-policy --target agent-skills
 python3 scripts/audit_source.py --jobs 8
 ```
