@@ -9,8 +9,22 @@ in `SKILL.md`.
 
 ### Changed
 
-- Restore exact-byte digest gating for tag-form dependencies in the committed
-  root lock.
+- Refresh the frozen dependency graph so Atlas follows the live catalog
+  resolution `v0.14.2` (`768032b7c60cd1dc9329559e5307dc60d2b892d1`). Atlas
+  v0.14.x adds federated mesh recall, SGM index cues and opt-in structure
+  checks; the `CONTRACT.json` stamp (`0.13.0`), `validate`/`compile` results
+  for every eval fixture store and the contract-compatibility storage matrix
+  are unchanged. OKF `v0.2.1`, Discuss `v0.5.0`, and Think `v0.1.0` stay on
+  their catalog pins.
+- Regenerate `apm.lock.yaml` with APM 0.39.4 against the live catalog. Every
+  direct `resolved_ref` is now its pinned full commit SHA, and each entry
+  records its catalog `source_url` and `source_digest`. The transitional
+  exact-byte digest exception for tag-form refs in the root lock is retired;
+  tag-form refs are now rejected.
+- Pass the read-only workflow job token to the CI catalog registration step
+  only, so the GitHub contents API fetch avoids shared unauthenticated rate
+  limits. Workflow permissions are unchanged, and lock replay and consumer
+  installs stay unauthenticated.
 - Accept the requested tag or pinned SHA for a consumer root's resolved ref,
   while checking its commit separately against the expected revision.
 - Move Waza authoring guidance to 0.40.0 (`93e80d7`) and results schema
