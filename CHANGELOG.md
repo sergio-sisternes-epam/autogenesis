@@ -9,6 +9,10 @@ in `SKILL.md`.
 
 ### Changed
 
+- Enable Dependabot version updates for APM, GitHub Actions and the pip test
+  extra. The source-contract test now requires `scripts/requirements-test.txt`
+  to stay an exact, SHA-256 hash-pinned PyYAML requirement instead of one
+  specific PyYAML release, so Dependabot pip updates can pass CI.
 - Restore exact-byte digest gating for tag-form dependencies in the committed
   root lock.
 - Accept the requested tag or pinned SHA for a consumer root's resolved ref,
