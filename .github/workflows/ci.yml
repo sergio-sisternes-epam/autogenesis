@@ -124,6 +124,10 @@ jobs:
       - name: Verify exact dependency source and lock contract
         run: python3 scripts/dependency_contract.py
       - name: Register Autogenesis catalog
+        env:
+          # Read-only job token for the catalog REST fetch only; avoids shared
+          # unauthenticated rate limits. Installs and lock replay stay unauthenticated.
+          GITHUB_TOKEN: ${{ github.token }}
         run: apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
       - name: Replay committed dependency lock
         run: |
@@ -221,6 +225,10 @@ jobs:
           version: ${{ env.APM_VERSION }}
           archive-sha256: ${{ env.APM_LINUX_X64_SHA256 }}
       - name: Register Autogenesis catalog
+        env:
+          # Read-only job token for the catalog REST fetch only; avoids shared
+          # unauthenticated rate limits. Installs and lock replay stay unauthenticated.
+          GITHUB_TOKEN: ${{ github.token }}
         run: apm marketplace add sergio-sisternes-epam/atlas-marketplace --name atlas
       - name: Install and replay in a disposable consumer
         env:

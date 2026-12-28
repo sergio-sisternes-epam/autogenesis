@@ -163,15 +163,11 @@ def module_resource_reference_errors(
 
 
 class SourceContractTests(unittest.TestCase):
-    def test_committed_lock_tag_refs_require_exact_bytes(self) -> None:
+    def test_committed_lock_refs_are_pinned_commits(self) -> None:
         lock = (ROOT / "apm.lock.yaml").read_text(encoding="utf-8")
         self.assertEqual(dependency_contract.validate_lock(), [])
-        self.assertTrue(
-            any(
-                "resolved_ref" in error
-                for error in dependency_contract.validate_lock_text(lock)
-            )
-        )
+        self.assertEqual(dependency_contract.validate_lock_text(lock), [])
+        self.assertNotRegex(lock, r"(?m)^\s+resolved_ref:\s+v[0-9]")
 
     def test_root_skill_package_and_generated_state_contract(self) -> None:
         manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
@@ -469,6 +465,7 @@ class SourceContractTests(unittest.TestCase):
             "atlas resolve <atlas_id>",
             "Use only the path that command returns",
             "validate --root <returned-root> --dry-run --json",
+            "--root <returned-root> --scope store --json --engine grep",
             "Do not mount, remount, authenticate",
             "Do not follow mount, init, remember, compile-for-write",
             "stop as unavailable and return limited help",
@@ -503,8 +500,8 @@ class SourceContractTests(unittest.TestCase):
         )
         for phrase in (
             "ATLAS_CLI",
-            "b012e92ef10aaaee451e99253ea2968066521ec7",
-            "atlas, version 0.13.1",
+            "768032b7c60cd1dc9329559e5307dc60d2b892d1",
+            "atlas, version 0.14.2",
             '"init"',
             '"validate"',
             '"--dry-run"',

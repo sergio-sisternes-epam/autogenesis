@@ -31,7 +31,7 @@ smokes:
 
       cli = Path(os.environ["ATLAS_CLI"]).resolve()
       atlas = cli.parents[1]
-      expected = "b012e92ef10aaaee451e99253ea2968066521ec7"
+      expected = "768032b7c60cd1dc9329559e5307dc60d2b892d1"
       actual = subprocess.run(
           ["git", "-C", str(atlas), "rev-parse", "HEAD"],
           check=True, capture_output=True, text=True,
@@ -41,7 +41,7 @@ smokes:
           [sys.executable, str(cli), "--version"],
           check=True, capture_output=True, text=True,
       ).stdout.strip()
-      assert version == "atlas, version 0.13.1", version
+      assert version == "atlas, version 0.14.2", version
 
       def snapshot(root):
           return {
