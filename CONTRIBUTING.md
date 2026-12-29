@@ -132,7 +132,7 @@ The additive `atlas-contract-compatibility-adversarial-v1` scenario covers
 current and legacy contract admission, including rejected storage cases.
 Its source-test smokes use the normal Python 3.12 test environment. For its
 storage-matrix smoke, set `ATLAS_CLI` to `scripts/atlas.py` in a disposable
-Atlas v0.14.2 checkout at `768032b7c60cd1dc9329559e5307dc60d2b892d1`, set
+Atlas v0.15.0 checkout at `080081875dc3a977d2dfc8d4bb829314132268c0`, set
 `PKG_subject` to this candidate root, and execute that smoke's `cmd` with
 the same interpreter. It verifies the exact checkout/version, uses native
 init and the pinned public legacy contract, byte-preserved in a disposable
@@ -192,7 +192,7 @@ modularization.
 ## Reviewed dependency divergence
 
 Do not remove direct OKF: two Autogenesis modules invoke it directly.
-Catalog Atlas v0.14.2 and Discuss v0.5.0 now resolve nested OKF/Atlas through
+Catalog Atlas v0.15.0 and Discuss v0.5.0 resolve nested OKF/Atlas through
 the same marketplace pins as this root. There are no reviewed graph
 divergences. Any new divergence requires an explicit dependency review.
 
@@ -200,7 +200,7 @@ Released pins from `apm.lock.yaml`:
 
 | Direct package | Released pin | Resolved commit |
 |---|---|---|
-| Atlas | `v0.14.2` | `768032b7c60cd1dc9329559e5307dc60d2b892d1` |
+| Atlas | `v0.15.0` | `080081875dc3a977d2dfc8d4bb829314132268c0` |
 | OKF | `v0.2.1` | `5246f7b193b58a32ac8a15fc76aedf37c42b042c` |
 | Discuss | `v0.5.0` | `480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e` |
 | Think | `v0.1.0` | `874613a67018c74ee95f857416fb315d2f80b92b` |
@@ -213,16 +213,16 @@ and target-specific consumer commands stay here.
 Keep these commands on the same version as `apm.yml`:
 
 ```text
-apm install sergio-sisternes-epam/autogenesis#v0.9.1 --target agent-skills
+apm install sergio-sisternes-epam/autogenesis#v0.9.2 --target agent-skills
 ```
 
 ```text
-apm install sergio-sisternes-epam/autogenesis#v0.9.1 --target claude,codex,copilot,cursor,gemini,grok-build,kiro,opencode,windsurf
+apm install sergio-sisternes-epam/autogenesis#v0.9.2 --target claude,codex,copilot,cursor,gemini,grok-build,kiro,opencode,windsurf
 ```
 
 Do not update any global consumer yet. After a release, and only with
 explicit approval, prefer an immutable dependency:
-  `sergio-sisternes-epam/autogenesis#v0.9.1`.
+  `sergio-sisternes-epam/autogenesis#v0.9.2`.
 
 ## Release handoff
 

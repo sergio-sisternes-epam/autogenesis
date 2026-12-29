@@ -5,15 +5,15 @@ dependencies:
 - repo_url: sergio-sisternes-epam/atlas
   name: atlas
   host: github.com
-  resolved_commit: 768032b7c60cd1dc9329559e5307dc60d2b892d1
-  resolved_ref: 768032b7c60cd1dc9329559e5307dc60d2b892d1
-  version: 0.14.2
+  resolved_commit: 080081875dc3a977d2dfc8d4bb829314132268c0
+  resolved_ref: 080081875dc3a977d2dfc8d4bb829314132268c0
+  version: 0.15.0
   package_type: hybrid
-  content_hash: sha256:4accb244e8ca11cd783079427c27aa59c09955d78d2b290ab3d5450356001b31
+  content_hash: sha256:2e11284fa0159c0cc0226a8ade4a20e0751e503037234ba1507cee45608a975f
   discovered_via: atlas
   marketplace_plugin_name: atlas
   source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
-  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
+  source_digest: sha256:82d71933e9f2da2493020d22e9ab2a9661ada05609017f32b50740e6497a276a
   declared_license: Apache-2.0
   carried_licenses:
   - path: .agents/skills/code-review/LICENSE
@@ -39,7 +39,7 @@ dependencies:
   discovered_via: atlas
   marketplace_plugin_name: discuss
   source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
-  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
+  source_digest: sha256:82d71933e9f2da2493020d22e9ab2a9661ada05609017f32b50740e6497a276a
   declared_license: Apache-2.0
 - repo_url: sergio-sisternes-epam/okf
   name: okf
@@ -52,7 +52,7 @@ dependencies:
   discovered_via: atlas
   marketplace_plugin_name: okf
   source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
-  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
+  source_digest: sha256:82d71933e9f2da2493020d22e9ab2a9661ada05609017f32b50740e6497a276a
   declared_license: Apache-2.0
 - repo_url: sergio-sisternes-epam/think
   name: think
@@ -65,7 +65,7 @@ dependencies:
   discovered_via: atlas
   marketplace_plugin_name: think
   source_url: https://github.com/sergio-sisternes-epam/atlas-marketplace
-  source_digest: sha256:c49f96281d999d59539589f5859e4eaf0b32bf2d87a91b648bb98523c54386f0
+  source_digest: sha256:82d71933e9f2da2493020d22e9ab2a9661ada05609017f32b50740e6497a276a
   declared_license: Apache-2.0
   carried_licenses:
   - path: .apm/skills/think-challenge/LICENSE

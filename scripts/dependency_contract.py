@@ -37,9 +37,9 @@ EXPECTED_DEPENDENCIES = (
     Dependency(
         "atlas",
         "sergio-sisternes-epam/atlas",
-        "v0.14.2",
-        "0.14.2",
-        "768032b7c60cd1dc9329559e5307dc60d2b892d1",
+        "v0.15.0",
+        "0.15.0",
+        "080081875dc3a977d2dfc8d4bb829314132268c0",
     ),
     Dependency(
         "okf",
