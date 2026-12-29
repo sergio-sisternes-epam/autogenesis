@@ -145,7 +145,7 @@ still fails. The change-class check accepts an inline label or a whole-line
 table row as well as the existing key and heading forms, and still rejects a
 value that only starts with a class. The fixture `SCHEMA.json` compile block keeps
 Atlas defaults rather than a weakened body minimum or page contract, so Atlas
-v0.14.2 can validate and compile the store.
+v0.15.0 can validate and compile the store.
 
 ## Run boundary
 
@@ -175,8 +175,8 @@ suite. CI fails if an installed `autogenesis` carries `evals/`, `.apm/` or any
    - `genesis`: used by design (loaded by name) but not declared in `apm.yml`.
 3. The runner image must provide `python3`. Atlas resolve, recall, validate
    and compile also need the Python packages click, jsonschema and PyYAML
-   (Atlas v0.14.2 `scripts/requirements.txt`: jsonschema>=4.18, click>=8.0,
-   PyYAML>=6.0). A trial that fails because `python3` or one of those
+   (Atlas v0.15.0 `scripts/requirements.txt`: jsonschema>=4.18, click>=8.0,
+   PyYAML>=6.0.5). A trial that fails because `python3` or one of those
    packages is missing is an environment failure to report, not a gate
    result. The suite graders themselves are standard-library only.
 4. Point Waza at the installed skills with `config.skill_directories` in a

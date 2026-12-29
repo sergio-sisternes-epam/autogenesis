@@ -81,7 +81,7 @@ class DependencyContractTests(unittest.TestCase):
         contributing = (dependency_contract.ROOT / "CONTRIBUTING.md").read_text(
             encoding="utf-8"
         )
-        self.assertIn("768032b7c60cd1dc9329559e5307dc60d2b892d1", contributing)
+        self.assertIn("080081875dc3a977d2dfc8d4bb829314132268c0", contributing)
         self.assertIn("480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e", contributing)
         self.assertNotIn("9088a99a613d9ccc53ec2a15341714139291633f", contributing)
         self.assertNotIn("expected and reviewed, not suppressed", contributing)

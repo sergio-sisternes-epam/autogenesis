@@ -7,19 +7,22 @@ in `SKILL.md`.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-29
+
 ### Changed
 
+- Align the frozen dependency graph and contract-compatibility checks with
+  catalog Atlas `v0.15.0` (`080081875dc3a977d2dfc8d4bb829314132268c0`).
+  OKF `v0.2.1`, Discuss `v0.5.0` and Think `v0.1.0` retain their catalog
+  pins. Raise the hash-pinned test parser to PyYAML 6.0.5 to meet the
+  Atlas CLI minimum.
 - Enable Dependabot version updates for APM, GitHub Actions and the pip test
   extra. The source-contract test now requires `scripts/requirements-test.txt`
   to stay an exact, SHA-256 hash-pinned PyYAML requirement instead of one
   specific PyYAML release, so Dependabot pip updates can pass CI.
-- Refresh the frozen dependency graph so Atlas follows the live catalog
-  resolution `v0.14.2` (`768032b7c60cd1dc9329559e5307dc60d2b892d1`). Atlas
-  v0.14.x adds federated mesh recall, SGM index cues and opt-in structure
-  checks; the `CONTRACT.json` stamp (`0.13.0`), `validate`/`compile` results
-  for every eval fixture store and the contract-compatibility storage matrix
-  are unchanged. OKF `v0.2.1`, Discuss `v0.5.0`, and Think `v0.1.0` stay on
-  their catalog pins.
+- Pick up federated mesh recall, SGM index cues and opt-in structure checks
+  introduced in Atlas v0.14.x. The default `CONTRACT.json` stamp remains
+  `0.13.0`.
 - Regenerate `apm.lock.yaml` with APM 0.39.4 against the live catalog. Every
   direct `resolved_ref` is now its pinned full commit SHA, and each entry
   records its catalog `source_url` and `source_digest`. The transitional
@@ -34,7 +37,6 @@ in `SKILL.md`.
 - Move Waza authoring guidance to 0.40.0 (`93e80d7`) and results schema
   1.8. Eval-suite schemaVersion stays 1.4. Existing fixtures and historical
   validity evidence remain unchanged; validation against 0.40.0 is deferred.
-  Package version stays 0.9.1 for this guidance-only update.
 
 ### Fixed
 
@@ -438,7 +440,8 @@ in `SKILL.md`.
 - **Canonical decision:** `wiki-folder-deletion-policy` — no auto-delete on migrate; human-gated archive removal.
 - **Package metadata:** `apm.yml` deps on atlas + okf (not okf-wiki).
 
-[Unreleased]: https://github.com/sergio-sisternes-epam/autogenesis/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/sergio-sisternes-epam/autogenesis/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.2
 [0.9.1]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.1
 [0.9.0]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.0
 [0.8.1]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.8.1

@@ -175,14 +175,14 @@ class SourceContractTests(unittest.TestCase):
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("name: autogenesis\n", manifest)
-        self.assertIn("version: 0.9.1\n", manifest)
+        self.assertIn("version: 0.9.2\n", manifest)
         self.assertIn("license: Apache-2.0\n", manifest)
         self.assertIn(
             "repository: https://github.com/sergio-sisternes-epam/autogenesis\n",
             manifest,
         )
         self.assertIn("name: autogenesis\n", skill)
-        self.assertIn("version: 0.9.1\n", skill)
+        self.assertIn("version: 0.9.2\n", skill)
         self.assertTrue((ROOT / "apm.lock.yaml").is_file())
         self.assertIn("apm_modules/", ignore)
         self.assertIn("Commit `apm.lock.yaml`", agents)
@@ -500,8 +500,8 @@ class SourceContractTests(unittest.TestCase):
         )
         for phrase in (
             "ATLAS_CLI",
-            "768032b7c60cd1dc9329559e5307dc60d2b892d1",
-            "atlas, version 0.14.2",
+            "080081875dc3a977d2dfc8d4bb829314132268c0",
+            "atlas, version 0.15.0",
             '"init"',
             '"validate"',
             '"--dry-run"',
@@ -3674,15 +3674,15 @@ class SourceContractTests(unittest.TestCase):
                 content = path.read_text(encoding="utf-8")
                 self.assertIn(reference, content)
 
-    def test_actual_root_version_surface_is_v0_9_1(self) -> None:
+    def test_actual_root_version_surface_is_v0_9_2(self) -> None:
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         manifest = (ROOT / "apm.yml").read_text(encoding="utf-8")
 
         self.assertRegex(skill, r"(?m)^name: autogenesis$")
-        self.assertRegex(skill, r'(?m)^version: "?0\.9\.1"?$')
+        self.assertRegex(skill, r'(?m)^version: "?0\.9\.2"?$')
         self.assertRegex(skill, r"(?m)^activation_card: on$")
         self.assertIn("name: autogenesis\n", manifest)
-        self.assertIn("version: 0.9.1\n", manifest)
+        self.assertIn("version: 0.9.2\n", manifest)
 
     def test_optional_module_template_is_instruction_only(self) -> None:
         template = (
