@@ -22,7 +22,7 @@ What should have happened?
 
 - OS:
 - APM CLI version:
-- **Package version:** e.g. autogenesis v0.9.2
+- **Package version:** e.g. autogenesis v0.9.3
 - Target harness (agent-skills, Copilot, Cursor, other):
 
 ## Additional context

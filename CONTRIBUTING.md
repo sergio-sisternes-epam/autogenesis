@@ -192,7 +192,7 @@ modularization.
 ## Reviewed dependency divergence
 
 Do not remove direct OKF: two Autogenesis modules invoke it directly.
-Catalog Atlas v0.15.0 and Discuss v0.5.0 resolve nested OKF/Atlas through
+Catalog Atlas v0.15.0 and Discuss v0.6.0 resolve nested OKF/Atlas through
 the same marketplace pins as this root. There are no reviewed graph
 divergences. Any new divergence requires an explicit dependency review.
 
@@ -202,7 +202,7 @@ Released pins from `apm.lock.yaml`:
 |---|---|---|
 | Atlas | `v0.15.0` | `080081875dc3a977d2dfc8d4bb829314132268c0` |
 | OKF | `v0.2.1` | `5246f7b193b58a32ac8a15fc76aedf37c42b042c` |
-| Discuss | `v0.5.0` | `480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e` |
+| Discuss | `v0.6.0` | `9c3400174177116df6344171f3eb5d1c3909e8de` |
 | Think | `v0.1.0` | `874613a67018c74ee95f857416fb315d2f80b92b` |
 
 ## Consumer version pins
@@ -213,16 +213,16 @@ and target-specific consumer commands stay here.
 Keep these commands on the same version as `apm.yml`:
 
 ```text
-apm install sergio-sisternes-epam/autogenesis#v0.9.2 --target agent-skills
+apm install sergio-sisternes-epam/autogenesis#v0.9.3 --target agent-skills
 ```
 
 ```text
-apm install sergio-sisternes-epam/autogenesis#v0.9.2 --target claude,codex,copilot,cursor,gemini,grok-build,kiro,opencode,windsurf
+apm install sergio-sisternes-epam/autogenesis#v0.9.3 --target claude,codex,copilot,cursor,gemini,grok-build,kiro,opencode,windsurf
 ```
 
 Do not update any global consumer yet. After a release, and only with
 explicit approval, prefer an immutable dependency:
-  `sergio-sisternes-epam/autogenesis#v0.9.2`.
+  `sergio-sisternes-epam/autogenesis#v0.9.3`.
 
 ## Release handoff
 

@@ -7,6 +7,20 @@ in `SKILL.md`.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-29
+
+### Changed
+
+- Align the frozen Discuss dependency with the catalog's `v0.6.0` release
+  so fresh consumer installs match the lock. Atlas remains at `v0.15.0`.
+
+### Fixed
+
+- Ship a byte-for-byte copy of the root `LICENSE` alongside each of the 22
+  module `SKILL.md` files. APM 0.39.4 no longer adds these files during Git
+  or tag installs, so deployed files match the source just as they do for
+  local installs.
+
 ## [0.9.2] - 2026-12-29
 
 ### Changed
@@ -440,7 +454,8 @@ in `SKILL.md`.
 - **Canonical decision:** `wiki-folder-deletion-policy` — no auto-delete on migrate; human-gated archive removal.
 - **Package metadata:** `apm.yml` deps on atlas + okf (not okf-wiki).
 
-[Unreleased]: https://github.com/sergio-sisternes-epam/autogenesis/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/sergio-sisternes-epam/autogenesis/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.3
 [0.9.2]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.2
 [0.9.1]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.1
 [0.9.0]: https://github.com/sergio-sisternes-epam/autogenesis/releases/tag/v0.9.0
