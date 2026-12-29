@@ -82,7 +82,7 @@ class DependencyContractTests(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("080081875dc3a977d2dfc8d4bb829314132268c0", contributing)
-        self.assertIn("480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e", contributing)
+        self.assertIn("9c3400174177116df6344171f3eb5d1c3909e8de", contributing)
         self.assertNotIn("9088a99a613d9ccc53ec2a15341714139291633f", contributing)
         self.assertNotIn("expected and reviewed, not suppressed", contributing)
 

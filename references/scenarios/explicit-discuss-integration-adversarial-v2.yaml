@@ -28,7 +28,7 @@ smokes:
       grep -A8 '^dependencies:' "$PKG_subject/apm.yml" |
       grep -q 'name: discuss' &&
       grep -A12 'name: discuss' "$PKG_subject/apm.lock.yaml" |
-      grep -q 'resolved_commit: 480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e' &&
+      grep -q 'resolved_commit: 9c3400174177116df6344171f3eb5d1c3909e8de' &&
       echo '{"ok":true}'
     expect:
       ok: true

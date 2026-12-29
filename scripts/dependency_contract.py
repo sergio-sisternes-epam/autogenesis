@@ -51,9 +51,9 @@ EXPECTED_DEPENDENCIES = (
     Dependency(
         "discuss",
         "sergio-sisternes-epam/discuss",
-        "v0.5.0",
-        "0.5.0",
-        "480fc5fc9f0b1c280cd2301dccbf76ff63ddbc4e",
+        "v0.6.0",
+        "0.6.0",
+        "9c3400174177116df6344171f3eb5d1c3909e8de",
     ),
     Dependency(
         "think",
